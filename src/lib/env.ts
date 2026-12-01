@@ -4,7 +4,7 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi."),
   DIRECT_URL: z.string().min(1).optional(),
   SESSION_SECRET: z.string().min(16, "SESSION_SECRET minimal 16 karakter."),
-  SESSION_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+  SESSION_TTL_MINUTES: z.coerce.number().positive().default(60),
 });
 
 const seedEnvSchema = z.object({

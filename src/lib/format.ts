@@ -1,0 +1,29 @@
+import Decimal from "decimal.js";
+
+function groupThousands(integerPart: string): string {
+  return integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export function formatRupiah(value: Decimal.Value): string {
+  const dec = new Decimal(value);
+  const rounded = dec.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+  const isNegative = rounded.isNegative();
+  const absDigits = rounded.abs().toFixed(0);
+  const formatted = groupThousands(absDigits);
+  return isNegative ? `-Rp${formatted}` : `Rp${formatted}`;
+}
+
+export function formatKgValue(value: Decimal.Value, decimals = 2): string {
+  const dec = new Decimal(value);
+  const fixed = dec.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed(decimals);
+  const isNegative = fixed.startsWith("-");
+  const unsigned = isNegative ? fixed.slice(1) : fixed;
+  const [intPart, fracPart] = unsigned.split(".");
+  const grouped = groupThousands(intPart);
+  const commaNumber = fracPart !== undefined ? `${grouped},${fracPart}` : grouped;
+  return isNegative ? `-${commaNumber}` : commaNumber;
+}
+
+export function formatKg(value: Decimal.Value, decimals = 2): string {
+  return `${formatKgValue(value, decimals)} kg`;
+}
