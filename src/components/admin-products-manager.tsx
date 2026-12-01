@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { formatKg, formatRupiah } from "@/lib/format";
 import type { AdminProductDto } from "@/lib/products";
 import {
@@ -59,6 +59,11 @@ export function AdminProductsManager({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [loadingList, setLoadingList] = useState(false);
+  const lastFetchedFilterRef = useRef<{ q: string; status: StatusFilter }>({
+    q: "",
+    status: "all",
+  });
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const [editorMode, setEditorMode] = useState<
     { kind: "create" } | { kind: "edit"; product: AdminProductDto } | null
@@ -76,6 +81,11 @@ export function AdminProductsManager({
 
   const fetchProducts = useCallback(
     async (q: string, status: StatusFilter) => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      lastFetchedFilterRef.current = { q, status };
       setLoadingList(true);
       try {
         const params = new URLSearchParams();
@@ -83,8 +93,10 @@ export function AdminProductsManager({
         params.set("status", status);
         const response = await fetch(`/api/v1/products?${params.toString()}`, {
           cache: "no-store",
+          signal: controller.signal,
         });
         const data = await response.json().catch(() => null);
+        if (controller.signal.aborted) return;
         if (!response.ok) {
           setNotice({
             type: "err",
@@ -93,16 +105,36 @@ export function AdminProductsManager({
           return;
         }
         setProducts(Array.isArray(data?.items) ? data.items : []);
-      } catch {
+      } catch (error) {
+        if (
+          controller.signal.aborted ||
+          (error instanceof DOMException && error.name === "AbortError")
+        ) {
+          return;
+        }
         setNotice({ type: "err", text: "Gagal terhubung ke server." });
       } finally {
-        setLoadingList(false);
+        if (abortControllerRef.current === controller) {
+          setLoadingList(false);
+        }
       }
     },
     [],
   );
 
   useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      lastFetchedFilterRef.current.q === searchQuery &&
+      lastFetchedFilterRef.current.status === statusFilter
+    ) {
+      return;
+    }
     const timer = setTimeout(() => {
       void fetchProducts(searchQuery, statusFilter);
     }, 180);
@@ -329,6 +361,12 @@ export function AdminProductsManager({
                         <img
                           src={product.photoUrl}
                           alt={product.name}
+                          onError={(event) => {
+                            const img = event.currentTarget;
+                            if (img.dataset.fallbackApplied) return;
+                            img.dataset.fallbackApplied = "1";
+                            img.src = "/products/telur-placeholder.svg";
+                          }}
                           className="h-10 w-10 rounded-lg border border-[#E5D5BE] object-cover"
                         />
                       ) : (
@@ -395,7 +433,7 @@ export function AdminProductsManager({
                       >
                         Nonaktifkan
                       </button>
-                      {!product.hasTransactions ? (
+                      {product.canDelete ? (
                         <button
                           type="button"
                           onClick={() =>
@@ -541,7 +579,7 @@ export function AdminProductsManager({
                     name="initialStockKg"
                     type="text"
                     inputMode="decimal"
-                    placeholder="10"
+                    placeholder="1,5"
                     value={formValues.initialStockKg}
                     onChange={(e) =>
                       setFormValues({
@@ -613,13 +651,16 @@ export function AdminProductsManager({
                     id="product-photo"
                     name="photoUrl"
                     type="text"
-                    placeholder="/icons/icon-192.png"
+                    placeholder="/products/telur-1kg.jpg"
                     value={formValues.photoUrl}
                     onChange={(e) =>
                       setFormValues({ ...formValues, photoUrl: e.target.value })
                     }
                     className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
                   />
+                  <p className="mt-1 text-xs text-[#7A5436]">
+                    Isi dengan jalur foto di folder public, mis. /products/telur-1kg.jpg
+                  </p>
                   {fieldErrors.photoUrl ? (
                     <p className="mt-1 text-xs text-red-700">
                       {fieldErrors.photoUrl}
@@ -699,7 +740,7 @@ export function AdminProductsManager({
             <p className="mt-2 text-sm text-[#5C3D26]">
               {confirmAction.kind === "deactivate"
                 ? `Produk "${confirmAction.product.name}" akan disembunyikan dari kasir dan toko, tetapi riwayat tetap tersimpan.`
-                : `Produk "${confirmAction.product.name}" belum memiliki riwayat transaksi dan akan dihapus permanen. Lanjutkan?`}
+                : `Produk "${confirmAction.product.name}" belum memiliki riwayat transaksi atau pergerakan stok dan akan dihapus permanen. Lanjutkan?`}
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button

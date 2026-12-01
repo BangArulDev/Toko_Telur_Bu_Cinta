@@ -7,9 +7,13 @@ import {
   SESSION_COOKIE_NAME,
   signSessionToken,
 } from "@/lib/auth";
+import { enforceSameOrigin } from "@/lib/dal";
 import { prisma } from "@/lib/db";
 
 export async function POST(request: Request) {
+  const originError = enforceSameOrigin(request);
+  if (originError) return originError;
+
   let body: unknown;
   try {
     body = await request.json();

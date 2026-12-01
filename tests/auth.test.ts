@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
+import dotenv from "dotenv";
 import { NextRequest } from "next/server";
 import {
   authenticateStaffUser,
@@ -9,12 +10,16 @@ import {
   buildSessionCookieOptions,
   canAccessRoute,
   hashPassword,
+  isSameOriginRequest,
   LOGIN_ERROR_MESSAGE,
   SESSION_COOKIE_NAME,
   signSessionToken,
   verifySessionToken,
 } from "../src/lib/auth";
 import { proxy } from "../src/proxy";
+
+dotenv.config({ path: ".env.local" });
+dotenv.config();
 
 const TEST_SECRET = "test-session-secret-at-least-32-chars-long";
 
@@ -213,4 +218,84 @@ test("halaman publik tidak memuat tautan ke login, kasir, atau admin", () => {
     "utf8",
   );
   assert.doesNotMatch(homeSource, /\/login|\/kasir|\/admin/);
+});
+
+test("verifikasi header Origin mengizinkan same-origin/kosong dan menolak lintas origin dengan 403", async () => {
+  process.env.DATABASE_URL ??= "postgresql://user:pass@localhost:5432/db";
+  process.env.SESSION_SECRET ??= TEST_SECRET;
+
+  const { enforceSameOrigin } = await import("../src/lib/dal");
+
+  const noOriginReq = new Request("https://toko.example/api/v1/auth/login", {
+    method: "POST",
+    headers: { host: "toko.example", "x-forwarded-proto": "https" },
+  });
+  assert.equal(isSameOriginRequest(noOriginReq), true);
+  assert.equal(enforceSameOrigin(noOriginReq), null);
+
+  const sameOriginReq = new Request("https://toko.example/api/v1/auth/login", {
+    method: "POST",
+    headers: {
+      host: "toko.example",
+      "x-forwarded-proto": "https",
+      origin: "https://toko.example",
+    },
+  });
+  assert.equal(isSameOriginRequest(sameOriginReq), true);
+  assert.equal(enforceSameOrigin(sameOriginReq), null);
+
+  const crossOriginReq = new Request("https://toko.example/api/v1/auth/login", {
+    method: "POST",
+    headers: {
+      host: "toko.example",
+      "x-forwarded-proto": "https",
+      origin: "https://evil.example",
+    },
+  });
+  assert.equal(isSameOriginRequest(crossOriginReq), false);
+  const blockedRes = enforceSameOrigin(crossOriginReq);
+  assert.ok(blockedRes);
+  assert.equal(blockedRes.status, 403);
+
+  const nullOriginReq = new Request("https://toko.example/api/v1/auth/logout", {
+    method: "POST",
+    headers: {
+      host: "toko.example",
+      "x-forwarded-proto": "https",
+      origin: "null",
+    },
+  });
+  assert.equal(isSameOriginRequest(nullOriginReq), false);
+
+  const { POST: loginPost } = await import("../src/app/api/v1/auth/login/route");
+  const { POST: logoutPost } = await import("../src/app/api/v1/auth/logout/route");
+
+  const loginRes = await loginPost(
+    new Request("http://localhost:3000/api/v1/auth/login", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "https://attacker.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ username: "mock", password: "mockpassword" }),
+    }),
+  );
+  assert.equal(loginRes.status, 403);
+
+  const logoutRes = await logoutPost(
+    new Request("http://localhost:3000/api/v1/auth/logout", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "https://attacker.example",
+      },
+    }),
+  );
+  assert.equal(logoutRes.status, 403);
+});
+
+after(async () => {
+  const { prisma } = await import("../src/lib/db");
+  await prisma.$disconnect();
 });

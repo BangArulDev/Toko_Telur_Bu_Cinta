@@ -22,6 +22,7 @@ const SEED_PRODUCTS = [
 const PRICE_PER_KG = new Prisma.Decimal("30000");
 const COST_PER_KG = new Prisma.Decimal("24000");
 const INITIAL_STOCK_KG = new Prisma.Decimal("10.00");
+const PLACEHOLDER_PHOTO_URL = "/products/telur-placeholder.svg";
 
 async function main() {
   const { DATABASE_URL } = getServerEnv();
@@ -80,6 +81,7 @@ async function main() {
           description: item.description,
           price_per_kg: PRICE_PER_KG,
           cost_per_kg: COST_PER_KG,
+          photo_url: PLACEHOLDER_PHOTO_URL,
           is_active: true,
         },
         create: {
@@ -88,6 +90,7 @@ async function main() {
           description: item.description,
           price_per_kg: PRICE_PER_KG,
           cost_per_kg: COST_PER_KG,
+          photo_url: PLACEHOLDER_PHOTO_URL,
           is_active: true,
         },
         select: { id: true, name: true },
@@ -112,6 +115,7 @@ async function main() {
               type: "restock",
               delta_kg: INITIAL_STOCK_KG,
               qty_after_kg: INITIAL_STOCK_KG,
+              ref_type: "initial_stock",
               actor_id: adminUser.id,
               reason: "Stok awal seed produk",
             },

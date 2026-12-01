@@ -106,6 +106,66 @@ export function isSecureRequest(request: Request): boolean {
   }
 }
 
+export function getExpectedAppOrigin(request: Request): string | null {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+
+  let requestUrl: URL | null = null;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    requestUrl = null;
+  }
+
+  if (host) {
+    const protocol = forwardedProto
+      ? forwardedProto.endsWith(":")
+        ? forwardedProto
+        : `${forwardedProto}:`
+      : (requestUrl?.protocol ?? "https:");
+    try {
+      const origin = new URL(`${protocol}//${host}`).origin;
+      return origin !== "null" ? origin : null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (requestUrl && requestUrl.origin !== "null") {
+    return requestUrl.origin;
+  }
+  return null;
+}
+
+export function isSameOriginRequest(request: Request): boolean {
+  const originHeader = request.headers.get("origin");
+  if (originHeader === null) {
+    return true;
+  }
+  const trimmedOrigin = originHeader.trim();
+  if (!trimmedOrigin) {
+    return false;
+  }
+
+  let parsedOrigin: string;
+  try {
+    parsedOrigin = new URL(trimmedOrigin).origin;
+  } catch {
+    return false;
+  }
+  if (!parsedOrigin || parsedOrigin === "null") {
+    return false;
+  }
+
+  const expectedOrigin = getExpectedAppOrigin(request);
+  if (!expectedOrigin) {
+    return false;
+  }
+
+  return parsedOrigin === expectedOrigin;
+}
+
 export function buildSessionCookieOptions(options: { secure: boolean; maxAgeSeconds: number }) {
   return {
     httpOnly: true,
@@ -150,7 +210,9 @@ export function canAccessRoute(role: StaffRole, pathname: string): boolean {
     pathname === "/api/v1/admin" ||
     pathname.startsWith("/api/v1/admin/") ||
     pathname === "/api/v1/products" ||
-    pathname.startsWith("/api/v1/products/")
+    pathname.startsWith("/api/v1/products/") ||
+    pathname === "/api/v1/stocks" ||
+    pathname.startsWith("/api/v1/stocks/")
   ) {
     return role === "admin";
   }

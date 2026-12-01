@@ -26,12 +26,18 @@ async function AdminProductsContent() {
             Kelola Produk
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/admin"
             className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
           >
             Dasbor Admin
+          </Link>
+          <Link
+            href="/admin/stok"
+            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+          >
+            Kelola Stok
           </Link>
           <LogoutButton />
         </div>

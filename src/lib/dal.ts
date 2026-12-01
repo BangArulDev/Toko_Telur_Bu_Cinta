@@ -7,6 +7,7 @@ import {
   buildSessionCookieOptions,
   FORBIDDEN_MESSAGE,
   getSessionTtlSeconds,
+  isSameOriginRequest,
   isSecureRequest,
   isStaffRole,
   parseCookieValue,
@@ -106,11 +107,29 @@ export async function authorizeApiRequest(
   return { ok: true, user };
 }
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+export function enforceSameOrigin(request: Request): NextResponse | null {
+  if (!MUTATING_METHODS.has(request.method.toUpperCase())) {
+    return null;
+  }
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json(
+      { error: { code: "FORBIDDEN_ORIGIN", message: "Asal permintaan tidak diizinkan." } },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  return null;
+}
+
 export async function withApiAuth(
   request: Request,
   allowedRoles: StaffRole[],
   handler: (user: AuthenticatedStaffUser) => Promise<NextResponse>,
 ): Promise<NextResponse> {
+  const originError = enforceSameOrigin(request);
+  if (originError) return originError;
+
   const auth = await authorizeApiRequest(request, allowedRoles);
   if (!auth.ok) return auth.response;
 

@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { withApiAuth } from "@/lib/dal";
 import { prisma } from "@/lib/db";
-import { listAdminProducts, toAdminProductDto } from "@/lib/products";
+import {
+  ADMIN_PRODUCT_INCLUDE,
+  listAdminProducts,
+  toAdminProductDto,
+} from "@/lib/products";
 import { createProductSchema } from "@/lib/validation/product";
 
 function formatFieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
@@ -88,6 +92,7 @@ export async function POST(request: Request) {
               type: "restock",
               delta_kg: new Prisma.Decimal(data.initialStockKg),
               qty_after_kg: new Prisma.Decimal(data.initialStockKg),
+              ref_type: "initial_stock",
               reason: "Stok awal produk",
               actor_id: user.id,
             },
@@ -96,12 +101,9 @@ export async function POST(request: Request) {
 
         return tx.products.findUniqueOrThrow({
           where: { id: product.id },
-          include: {
-            stocks: { select: { qty_kg: true } },
-            _count: { select: { transaction_items: true } },
-          },
+          include: ADMIN_PRODUCT_INCLUDE,
         });
-      });
+      }, { maxWait: 10000, timeout: 15000 });
 
       return NextResponse.json({ item: toAdminProductDto(created) }, { status: 201 });
     } catch (error) {

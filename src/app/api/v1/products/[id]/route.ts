@@ -3,7 +3,11 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { withApiAuth } from "@/lib/dal";
 import { prisma } from "@/lib/db";
-import { toAdminProductDto } from "@/lib/products";
+import {
+  ADMIN_PRODUCT_INCLUDE,
+  deleteOrDeactivateProduct,
+  toAdminProductDto,
+} from "@/lib/products";
 import { updateProductSchema } from "@/lib/validation/product";
 
 function parseProductId(rawId: string): bigint | null {
@@ -84,10 +88,7 @@ export async function PUT(request: Request, context: RouteContext) {
           photo_url: data.photoUrl,
           ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
         },
-        include: {
-          stocks: { select: { qty_kg: true } },
-          _count: { select: { transaction_items: true } },
-        },
+        include: ADMIN_PRODUCT_INCLUDE,
       });
 
       return NextResponse.json({ item: toAdminProductDto(updated) }, { status: 200 });
@@ -155,10 +156,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       const updated = await prisma.products.update({
         where: { id: productId },
         data: { is_active: parsed.data.isActive },
-        include: {
-          stocks: { select: { qty_kg: true } },
-          _count: { select: { transaction_items: true } },
-        },
+        include: ADMIN_PRODUCT_INCLUDE,
       });
       return NextResponse.json({ item: toAdminProductDto(updated) }, { status: 200 });
     } catch (error) {
@@ -187,59 +185,33 @@ export async function DELETE(request: Request, context: RouteContext) {
       );
     }
 
-    const existing = await prisma.products.findUnique({
-      where: { id: productId },
-      select: { id: true },
-    });
-    if (!existing) {
+    const url = new URL(request.url);
+    const mode = url.searchParams.get("mode");
+    const result = await deleteOrDeactivateProduct(productId, { mode });
+
+    if (result.kind === "not_found") {
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Produk tidak ditemukan." } },
         { status: 404 },
       );
     }
 
-    const url = new URL(request.url);
-    const mode = url.searchParams.get("mode");
-    const txCount = await prisma.transaction_items.count({
-      where: { product_id: productId },
-    });
-
-    if (mode === "deactivate" || txCount > 0) {
-      const updated = await prisma.products.update({
-        where: { id: productId },
-        data: { is_active: false },
-        include: {
-          stocks: { select: { qty_kg: true } },
-          _count: { select: { transaction_items: true } },
-        },
-      });
+    if (result.kind === "deactivated") {
       return NextResponse.json(
         {
           action: "deactivated",
-          message:
-            txCount > 0 && mode !== "deactivate"
-              ? "Produk memiliki riwayat transaksi sehingga dinonaktifkan."
-              : "Produk berhasil dinonaktifkan.",
-          item: toAdminProductDto(updated),
+          message: result.message,
+          item: result.item,
         },
         { status: 200 },
       );
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.stock_movements.deleteMany({
-        where: { product_id: productId },
-      });
-      await tx.products.delete({
-        where: { id: productId },
-      });
-    });
-
     return NextResponse.json(
       {
         action: "deleted",
-        message: "Produk berhasil dihapus.",
-        id: productId.toString(),
+        message: result.message,
+        id: result.id,
       },
       { status: 200 },
     );

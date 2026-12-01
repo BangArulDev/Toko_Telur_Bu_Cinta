@@ -27,3 +27,27 @@ export function formatKgValue(value: Decimal.Value, decimals = 2): string {
 export function formatKg(value: Decimal.Value, decimals = 2): string {
   return `${formatKgValue(value, decimals)} kg`;
 }
+
+export function formatSignedKg(value: Decimal.Value, decimals = 2): string {
+  const dec = new Decimal(value);
+  const rounded = dec.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
+  const formatted = formatKgValue(rounded, decimals);
+  return rounded.isPositive() ? `+${formatted} kg` : `${formatted} kg`;
+}
+
+const JAKARTA_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+export function formatDateTimeJakarta(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return `${JAKARTA_DATE_TIME_FORMATTER.format(date)} WIB`;
+}

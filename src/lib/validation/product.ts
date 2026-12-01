@@ -38,6 +38,8 @@ const optionalTrimmedText = (maxLen: number, label: string) =>
       message: `${label} maksimal ${maxLen} karakter.`,
     });
 
+const LOCAL_PHOTO_PATH_REGEX = /^\/[A-Za-z0-9._\/-]+\.(jpg|jpeg|png|webp|svg)$/i;
+
 const optionalPhotoUrl = z
   .union([z.string(), z.null(), z.undefined()])
   .optional()
@@ -49,21 +51,23 @@ const optionalPhotoUrl = z
   .refine((val) => {
     if (val === null) return true;
     if (val.length > 500) return false;
-    if (val.startsWith("/") && !val.startsWith("//")) return true;
-    try {
-      const parsed = new URL(val);
-      return parsed.protocol === "http:" || parsed.protocol === "https:";
-    } catch {
+    if (
+      /^https?:\/\//i.test(val) ||
+      val.includes("//") ||
+      val.includes("\\") ||
+      val.includes("..")
+    ) {
       return false;
     }
-  }, "URL foto harus berupa path lokal (mis. /icons/icon-192.png) atau URL http/https yang valid.");
+    return LOCAL_PHOTO_PATH_REGEX.test(val);
+  }, "Jalur foto harus di folder public dan berakhiran .jpg, .jpeg, .png, .webp, atau .svg (mis. /products/telur-1kg.jpg).");
 
 const rupiahField = (label: string, example: string) =>
   z
     .union([z.string(), z.number(), z.null(), z.undefined()])
     .transform((val) => parseWholeRupiah(val))
     .refine((val): val is string => val !== null, {
-      message: `${label} wajib diisi dengan angka bulat 0 atau lebih (contoh: ${example}).`,
+      message: `${label} wajib diisi angka bulat, tanpa titik atau koma, contoh ${example}.`,
     });
 
 const initialStockField = z
@@ -71,7 +75,7 @@ const initialStockField = z
   .transform((val) => parseKgDecimal(val))
   .refine((val): val is string => val !== null, {
     message:
-      "Stok awal (kg) wajib diisi dengan angka 0 atau lebih, maksimal 2 angka di belakang koma (contoh: 10 atau 10,5).",
+      "Stok awal (kg) wajib diisi angka 0 atau lebih, gunakan koma untuk desimal, tanpa titik ribuan, contoh 1,5.",
   });
 
 const baseProductFields = {

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Foto placeholder telur">
+  <rect width="240" height="240" rx="24" fill="#FBF5EC" />
+  <rect x="10" y="10" width="220" height="220" rx="18" fill="none" stroke="#E5D5BE" stroke-width="2" />
+  <ellipse cx="120" cy="186" rx="54" ry="12" fill="#E8D4B7" />
+  <path
+    d="M120 42C86 42 64 95 64 134C64 168 89 190 120 190C151 190 176 168 176 134C176 95 154 42 120 42Z"
+    fill="#D99B58"
+    stroke="#4A2E1B"
+    stroke-width="4"
+  />
+  <path
+    d="M104 64C92 78 84 102 84 126"
+    fill="none"
+    stroke="#F7DFC2"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+</svg>
