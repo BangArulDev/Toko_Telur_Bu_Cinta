@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+export const MIN_KG = 0.25;
 export const money = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 export const decimal = value => Number(value).toLocaleString("id-ID", { maximumFractionDigits: 2 });
 export const kg = value => `${decimal(value)} kg`;
@@ -9,7 +10,14 @@ export function parseKg(value) {
   const text = String(value).trim();
   return /^\d+(,\d{1,2})?$/.test(text) ? Number(text.replace(",", ".")) : NaN;
 }
-export const dateTime = value => new Date(value).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+export function checkKg(value, maxStock) {
+  const text = String(value).trim();
+  const parsed = parseKg(text);
+  if (!text || !Number.isFinite(parsed)) return { parsed: NaN, error: "Isi berat dengan angka dan koma desimal, contoh 0,5." };
+  if (parsed < MIN_KG) return { parsed, error: `Berat paling sedikit ${kg(MIN_KG)}.` };
+  if (maxStock !== undefined && parsed > maxStock) return { parsed, error: `Stok tersedia ${kg(maxStock)}.` };
+  return { parsed, error: "" };
+}
 export function EggArt({ large = false }) {
   return <div className={`egg-art ${large ? "large" : ""}`} role="img" aria-label="Ilustrasi telur bercangkang cokelat"><span /><span /><span /></div>;
 }
@@ -45,5 +53,5 @@ export function Modal({ title, onClose, children }) {
   return <div className="overlay" onClick={event => { if (event.target === event.currentTarget) onClose(); }}><section className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label="Tutup" onClick={onClose}>×</button></div>{children}</section></div>;
 }
 export function Quantity({ value, onChange, max, label = "Berat (kg)" }) {
-  return <Field label={label}><input aria-label={label} inputMode="decimal" value={value} onChange={event => onChange(event.target.value)} placeholder="0,5" autoComplete="off" />{max !== undefined && <small>Tersedia {kg(max)}</small>}</Field>;
+  return <Field label={label}><input aria-label={label} inputMode="decimal" value={value} onChange={event => onChange(event.target.value)} placeholder="0,5" autoComplete="off" />{max !== undefined && <small>Tersedia {kg(max)} · Minimal {kg(MIN_KG)}</small>}</Field>;
 }

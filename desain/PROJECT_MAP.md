@@ -4,10 +4,6 @@ Seluruh komponen tampilan berada di `src/ui`. Props memakai angka JavaScript unt
 
 | Komponen | Data utama | Callback |
 | --- | --- | --- |
-| Login | `error`, `busy` | `onSubmit({username,password})`, `onBack()` |
-| StaffShell | `page`, `children` | `onNavigate(page)` |
-| Products | `products` | `onSave(product)`, `onDelete(id)` |
-| Stock | `products`, `history` | `onSave({productId,type,before,after,reason})` |
 | Cashier | `products`, `items`, `subtotal` | `onAdd(id,kg)`, `onQuantity(id,text)`, `onRemove(id)`, `onComplete(receipt)` |
 | Reports | `rows`, `products`, `dates` | `onDates({from,to})` |
 | ShopShell | `store`, `count`, `children` | `onNavigate(page)` |
@@ -18,9 +14,9 @@ Seluruh komponen tampilan berada di `src/ui`. Props memakai angka JavaScript unt
 | Payment | `order`, `store` | `onTrack()` |
 | Tracking | `order`, `error`, `initialNumber`, `initialPhone` | `onSearch({number,phone})` |
 
-Produk: `{id,name,description,price,cost,stock,minimum,active}`. Harga jual/pokok dalam rupiah per kg; stok/batas stok dalam kg. Item keranjang menambah `{quantity,quantityText?,error?}`. Baris laporan: `{number,date,productId,quantity,revenue,cost}`. Riwayat stok: `{id,date,productId,type,before,after,reason,actor}`.
+Produk: `{id,name,description,price,cost,stock,minimum,active}`. Harga jual/pokok dalam rupiah per kg; stok/batas stok dalam kg. Item keranjang menambah `{quantity,quantityText?,error?}`. Baris laporan: `{number,date,productId,quantity,revenue,cost}`.
 
-`Restok` menambah berat; `Koreksi` menetapkan stok akhir, termasuk nol. Keduanya mengharuskan alasan setelah trim. Backend perlu menghitung ulang perubahan menggunakan stok terkini dan mencatat petugas/waktu yang terautentikasi.
+Pembelian minimum dan langkah berat 0,25 kg. Kasir menampilkan uang diterima dan kembalian tanpa pemilihan metode bayar. Laporan menyediakan rincian, laba kotor, diagram harian dan bulanan, serta unduhan CSV.
 
 Pengendali pratinjau `Preview.js` tidak melakukan request jaringan, penyimpanan browser, atau autentikasi. Routing pratinjau memakai History API dan wrapper Next.js. Pengembang bisa mengganti pengendali dan memakai komponen langsung di halaman aplikasi utama.
 

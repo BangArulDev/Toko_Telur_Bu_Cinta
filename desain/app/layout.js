@@ -2,7 +2,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Toko Telur Bu Cinta",
-  description: "Toko telur segar, kasir, pengelolaan stok, dan pesanan online.",
+  description: "Toko telur segar, kasir, dan pesanan online.",
 };
 
 export const viewport = {

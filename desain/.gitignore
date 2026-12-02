@@ -1,6 +1,11 @@
-﻿node_modules/
+node_modules/
 .next/
 .env*
 !.env.example
+data/*.db
+data/*.db-shm
+data/*.db-wal
 .tools/
-*.log
+.screenshots/
+.trae-html-share-packages/
+*.docx

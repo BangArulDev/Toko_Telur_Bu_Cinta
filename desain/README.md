@@ -1,55 +1,47 @@
-# Tampilan Toko Telur Bu Cinta (Designer UI)
+# Tampilan Toko Telur Bu Cinta
 
-Folder ini berisi hasil kerja desainer UI: komponen React + CSS presentasi, tanpa backend, tanpa basis data, tanpa akun bawaan. Bisa dijalankan sendiri sebagai pratinjau Next.js tanpa mengganggu aplikasi utama.
+Komponen React dan CSS untuk diintegrasikan ke aplikasi Next.js milik pengembang backend. Tidak ada API, basis data, autentikasi, akun bawaan, atau penyimpanan data. Next.js yang sudah ada digunakan untuk menjalankan pratinjau.
+
+## Cakupan
+
+- Kasir: daftar produk, keranjang, total, uang bayar, kembalian, dan tombol Proses. Berat memakai kg dengan koma desimal. Tanpa pilihan metode bayar. Di tablet (768–1100 px) daftar produk di kiri dan keranjang di kanan; di HP keduanya menumpuk.
+- Website pelanggan: beranda, katalog, detail produk, keranjang, checkout (ambil di toko atau antar), pembayaran (bayar di tempat atau transfer), dan lacak pesanan dengan nomor pesanan dan nomor telepon.
+- Laporan: rincian transaksi, laba kotor, diagram harian dan bulanan (CSS), dan tombol Unduh Excel (CSV).
+- Berat minimum 0,25 kg pada detail produk, keranjang, dan kasir.
 
 ## Menjalankan pratinjau
 
-Dari dalam folder `design/`:
+Gunakan Node.js yang mendukung Next.js 16 (minimal 20.9) dan npm:
 
 ```sh
-cd design
-npm install
+npm ci
 npm run dev
 ```
 
-Buka http://localhost:3000. Jika port 3000 dipakai aplikasi utama, gunakan port lain: `npm run dev -- -p 3001`.
-
-Untuk build produksi: `npm run build` lalu `npm start`.
+Buka http://localhost:3000. Untuk build: `npm run build`; untuk menjalankan hasilnya: `npm start`.
 
 ## Halaman
 
 | URL | Tampilan |
 | --- | --- |
-| `/login` | Login |
-| `/admin/produk` | Produk admin (harga jual + harga pokok) |
-| `/admin/stok` | Stok, restok/koreksi dengan alasan wajib, riwayat |
-| `/kasir` | Kasir (uang diterima & kembalian, tanpa pilihan metode bayar) |
-| `/laporan` | Laporan |
 | `/` | Beranda toko |
+| `/katalog` | Katalog |
 | `/produk/telur-ayam` | Detail produk |
 | `/keranjang` | Keranjang |
 | `/checkout` | Checkout |
 | `/pembayaran` | Pembayaran |
 | `/lacak` | Lacak pesanan |
+| `/kasir` | Kasir |
+| `/laporan` | Laporan |
 
-## Cakupan
+## Integrasi
 
-- **M1** — login, daftar produk admin (harga jual & harga pokok), stok admin, modal restok/koreksi dengan alasan wajib, riwayat perubahan stok.
-- **M2** — kasir, beranda toko, detail produk, keranjang, checkout, pembayaran, lacak pesanan, laporan. Semua halaman punya tata letak HP.
-- Berat memakai kg dengan koma desimal. Kasir tidak menampilkan pilihan metode bayar.
-- Seluruh teks bahasa Indonesia sederhana. Tidak ada teks internal, akun bawaan, atau gambar eksternal.
+Ambil komponen `src/ui/Shop.js`, `Sales.js`, `shared.js`, dan gaya `app/globals.css`. Komponen menerima data melalui props dan meneruskan tindakan pengguna melalui callback. Rincian kontrak terdapat di [PROJECT_MAP.md](PROJECT_MAP.md).
 
-## Struktur berkas
+`src/ui/mock-data.js` adalah satu-satunya sumber data tiruan. `Preview.js` mengatur perubahan sementara di memori agar alur dapat ditinjau; pengendali ini bukan implementasi bisnis dan tidak perlu dibawa ke aplikasi produksi. Penyegaran halaman mengembalikan data awal.
 
-- `src/ui/Admin.js`, `Shop.js`, `Sales.js`, `shared.js` — komponen presentasi.
-- `src/ui/Preview.js` — pengendali pratinjau (state di memori, bukan logika bisnis).
-- `src/ui/mock-data.js` — satu-satunya sumber data tiruan.
-- `app/globals.css` — seluruh gaya.
-- `app/page.js`, `app/[...slug]/page.js`, `app/layout.js` — pembungkus rute pratinjau.
-- `PROJECT_MAP.md` — kontrak props & callback untuk integrasi backend.
+Ilustrasi telur dibuat dengan CSS lokal; tidak ada layanan gambar atau font eksternal. Nomor rekening dalam data tiruan harus diganti dengan data toko dari backend.
 
-## Integrasi ke aplikasi utama
+## Penyerahan
 
-Salin komponen dari `src/ui/` dan `app/globals.css` ke proyek utama. Komponen menerima data melalui props dan meneruskan aksi pengguna lewat callback (lihat `PROJECT_MAP.md`).
-
-`Preview.js` hanya untuk demo; jangan dibawa ke produksi. Autentikasi, otorisasi, transaksi, pemeriksaan stok, dan pembayaran ditangani backend aplikasi utama. Nomor rekening di `mock-data.js` harus diganti data toko dari backend.
+Sumber disiapkan untuk repo/cabang GitHub. URL repo, akses, dan cabang tujuan belum tersedia.
