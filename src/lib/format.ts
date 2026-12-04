@@ -13,6 +13,22 @@ export function formatRupiah(value: Decimal.Value): string {
   return isNegative ? `-Rp${formatted}` : `Rp${formatted}`;
 }
 
+export function formatRupiahUpToTwoDecimals(value: Decimal.Value): string {
+  const dec = new Decimal(value).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const isNegative = dec.isNegative();
+  const absFixed = dec.abs().toFixed(2);
+  const [intPart, fracPart] = absFixed.split(".");
+  const grouped = groupThousands(intPart);
+  const numberText = fracPart === "00" ? grouped : `${grouped},${fracPart}`;
+  return isNegative ? `-Rp${numberText}` : `Rp${numberText}`;
+}
+
+export function formatSignedRupiahUpToTwoDecimals(value: Decimal.Value): string {
+  const dec = new Decimal(value).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const formatted = formatRupiahUpToTwoDecimals(dec);
+  return dec.isPositive() ? `+${formatted}` : formatted;
+}
+
 export function formatKgValue(value: Decimal.Value, decimals = 2): string {
   const dec = new Decimal(value);
   const fixed = dec.toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed(decimals);
@@ -46,8 +62,22 @@ const JAKARTA_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("id-ID", {
   hourCycle: "h23",
 });
 
+const JAKARTA_TIME_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
 export function formatDateTimeJakarta(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
   return `${JAKARTA_DATE_TIME_FORMATTER.format(date)} WIB`;
+}
+
+export function formatTimeJakarta(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return `${JAKARTA_TIME_FORMATTER.format(date)} WIB`;
 }

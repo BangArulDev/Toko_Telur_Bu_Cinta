@@ -7,11 +7,17 @@ import {
   formatSignedKg,
 } from "@/lib/format";
 import type { AdminStockDto, StockMovementDto } from "@/lib/stocks";
-import { adjustmentSchema, restockSchema } from "@/lib/validation/stock";
+import {
+  adjustmentSchema,
+  DEFAULT_SET_STOCK_REASON,
+  restockSchema,
+  setStockSchema,
+} from "@/lib/validation/stock";
 
 type ModalState =
   | { kind: "restock"; product: AdminStockDto }
   | { kind: "adjust"; product: AdminStockDto }
+  | { kind: "set"; product: AdminStockDto }
   | null;
 
 type HistoryState = {
@@ -124,7 +130,10 @@ export function AdminStockManager({
     return () => clearTimeout(timer);
   }, [fetchStocks, searchQuery, lowOnly]);
 
-  function openMutationModal(kind: "restock" | "adjust", product: AdminStockDto) {
+  function openMutationModal(
+    kind: "restock" | "adjust" | "set",
+    product: AdminStockDto,
+  ) {
     setModalState({ kind, product });
     setAmountInput("");
     setReasonInput("");
@@ -146,14 +155,20 @@ export function AdminStockManager({
     setFieldErrors({});
     setFormError("");
 
-    const isRestock = modalState.kind === "restock";
-    const payload = isRestock
-      ? { amountKg: amountInput, reason: reasonInput }
-      : { deltaKg: amountInput, reason: reasonInput };
+    const kind = modalState.kind;
+    const payload =
+      kind === "restock"
+        ? { amountKg: amountInput, reason: reasonInput }
+        : kind === "adjust"
+          ? { deltaKg: amountInput, reason: reasonInput }
+          : { targetQtyKg: amountInput, reason: reasonInput };
 
-    const parsed = isRestock
-      ? restockSchema.safeParse(payload)
-      : adjustmentSchema.safeParse(payload);
+    const parsed =
+      kind === "restock"
+        ? restockSchema.safeParse(payload)
+        : kind === "adjust"
+          ? adjustmentSchema.safeParse(payload)
+          : setStockSchema.safeParse(payload);
 
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
@@ -170,7 +185,8 @@ export function AdminStockManager({
 
     setSubmitting(true);
     try {
-      const endpoint = isRestock ? "restock" : "adjust";
+      const endpoint =
+        kind === "restock" ? "restock" : kind === "adjust" ? "adjust" : "set";
       const response = await fetch(
         `/api/v1/stocks/${modalState.product.productId}/${endpoint}`,
         {
@@ -279,7 +295,12 @@ export function AdminStockManager({
     setHistoryState(null);
   }
 
-  const amountFieldKey = modalState?.kind === "restock" ? "amountKg" : "deltaKg";
+  const amountFieldKey =
+    modalState?.kind === "restock"
+      ? "amountKg"
+      : modalState?.kind === "set"
+        ? "targetQtyKg"
+        : "deltaKg";
 
   return (
     <div className="space-y-5">
@@ -406,6 +427,13 @@ export function AdminStockManager({
                       </button>
                       <button
                         type="button"
+                        onClick={() => openMutationModal("set", item)}
+                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                      >
+                        Atur stok menjadi
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void openHistory(item)}
                         className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B4A31] hover:bg-[#F3E6D3]"
                       >
@@ -436,7 +464,11 @@ export function AdminStockManager({
           role="dialog"
           aria-modal="true"
           aria-label={
-            modalState.kind === "restock" ? "Tambah stok" : "Koreksi stok"
+            modalState.kind === "restock"
+              ? "Tambah stok"
+              : modalState.kind === "set"
+                ? "Atur stok menjadi"
+                : "Koreksi stok"
           }
         >
           <div className="w-full max-w-md rounded-3xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-xl">
@@ -445,7 +477,9 @@ export function AdminStockManager({
                 <h2 className="text-lg font-bold text-[#4A2E1B]">
                   {modalState.kind === "restock"
                     ? "Tambah Stok"
-                    : "Koreksi Stok"}
+                    : modalState.kind === "set"
+                      ? "Atur Stok Menjadi"
+                      : "Koreksi Stok"}
                 </h2>
                 <p className="text-xs text-[#7A5436]">
                   {modalState.product.name} · Stok saat ini:{" "}
@@ -475,7 +509,9 @@ export function AdminStockManager({
                 >
                   {modalState.kind === "restock"
                     ? "Jumlah tambah stok (kg)"
-                    : "Selisih koreksi stok (kg)"}{" "}
+                    : modalState.kind === "set"
+                      ? "Atur stok menjadi (kg)"
+                      : "Selisih koreksi stok (kg)"}{" "}
                   <span className="text-red-700">*</span>
                 </label>
                 <input
@@ -483,7 +519,13 @@ export function AdminStockManager({
                   name={amountFieldKey}
                   type="text"
                   inputMode="decimal"
-                  placeholder={modalState.kind === "restock" ? "10,00" : "-1,50"}
+                  placeholder={
+                    modalState.kind === "restock"
+                      ? "10,00"
+                      : modalState.kind === "set"
+                        ? modalState.product.qtyKg.replace(".", ",")
+                        : "-1,50"
+                  }
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
@@ -491,7 +533,9 @@ export function AdminStockManager({
                 <p className="mt-1 text-xs text-[#7A5436]">
                   {modalState.kind === "restock"
                     ? "Gunakan koma untuk desimal, contoh 10,00 atau 1,5."
-                    : "Boleh negatif untuk pengurangan, contoh -1,50 atau 2,50."}
+                    : modalState.kind === "set"
+                      ? "Isi jumlah stok akhir yang benar (0 atau lebih), contoh 12,50."
+                      : "Boleh negatif untuk pengurangan, contoh -1,50 atau 2,50."}
                 </p>
                 {fieldErrors[amountFieldKey] ? (
                   <p className="mt-1 text-xs text-red-700">
@@ -505,7 +549,13 @@ export function AdminStockManager({
                   htmlFor="stock-reason"
                   className="block text-sm font-medium text-[#4A2E1B]"
                 >
-                  Alasan <span className="text-red-700">*</span>
+                  {modalState.kind === "set" ? (
+                    "Alasan (opsional)"
+                  ) : (
+                    <>
+                      Alasan <span className="text-red-700">*</span>
+                    </>
+                  )}
                 </label>
                 <textarea
                   id="stock-reason"
@@ -514,7 +564,9 @@ export function AdminStockManager({
                   placeholder={
                     modalState.kind === "restock"
                       ? "Mis. Pasokan telur pagi dari peternak"
-                      : "Mis. Telur pecah saat penimbangan"
+                      : modalState.kind === "set"
+                        ? `Kosongkan untuk mengisi otomatis: "${DEFAULT_SET_STOCK_REASON}"`
+                        : "Mis. Telur pecah saat penimbangan"
                   }
                   value={reasonInput}
                   onChange={(e) => setReasonInput(e.target.value)}

@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { DEFAULT_SET_STOCK_REASON } from "./validation/stock";
 
 export const DEFAULT_LOW_STOCK_THRESHOLD_KG = new Decimal("5.00");
 const ZERO_DECIMAL = new Decimal("0.00");
@@ -272,6 +273,132 @@ export async function applyStockMutation(params: {
           qty_after_kg: new Prisma.Decimal(qtyAfterDecimal),
           ref_type: refType,
           reason: params.reason,
+          actor_id: params.actorUserId,
+        },
+        select: {
+          id: true,
+          product_id: true,
+          type: true,
+          delta_kg: true,
+          qty_after_kg: true,
+          ref_type: true,
+          reason: true,
+          created_at: true,
+          users: {
+            select: {
+              name: true,
+              username: true,
+            },
+          },
+        },
+      });
+
+      const productRow = await tx.products.findUniqueOrThrow({
+        where: { id: params.productId },
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          is_active: true,
+          updated_at: true,
+          stocks: {
+            select: {
+              qty_kg: true,
+              threshold_kg: true,
+              updated_at: true,
+            },
+          },
+        },
+      });
+
+      return {
+        kind: "ok",
+        item: toAdminStockDto(productRow, globalThreshold),
+        movement: {
+          id: movement.id.toString(),
+          productId: movement.product_id.toString(),
+          type: movement.type,
+          deltaKg: new Decimal(movement.delta_kg.toString()).toFixed(2),
+          qtyAfterKg: new Decimal(movement.qty_after_kg.toString()).toFixed(2),
+          refType: movement.ref_type,
+          reason: movement.reason,
+          actorName: movement.users
+            ? movement.users.name || movement.users.username
+            : null,
+          createdAt: movement.created_at.toISOString(),
+        },
+      };
+    },
+    { maxWait: 10000, timeout: 15000 },
+  );
+}
+
+export type SetStockToTargetResult =
+  | { kind: "not_found" }
+  | { kind: "no_change"; message: string }
+  | {
+      kind: "ok";
+      item: AdminStockDto;
+      movement: StockMovementDto;
+    };
+
+export async function setStockToTarget(params: {
+  productId: bigint;
+  targetQtyKg: string;
+  reason?: string | null;
+  actorUserId: string | null;
+}): Promise<SetStockToTargetResult> {
+  const effectiveReason = params.reason?.trim() || DEFAULT_SET_STOCK_REASON;
+  const targetDec = new Decimal(params.targetQtyKg).toDecimalPlaces(
+    2,
+    Decimal.ROUND_HALF_UP,
+  );
+  const targetStr = targetDec.toFixed(2);
+  const globalThreshold = await getLowStockThresholdKg();
+
+  return prisma.$transaction(
+    async (tx) => {
+      const lockedRows = await tx.$queryRaw<
+        { product_id: bigint; qty_kg: string }[]
+      >`
+        SELECT product_id, qty_kg::text AS qty_kg
+        FROM stocks
+        WHERE product_id = ${params.productId}
+        FOR UPDATE
+      `;
+      if (lockedRows.length === 0) {
+        return { kind: "not_found" };
+      }
+
+      const currentDec = new Decimal(lockedRows[0].qty_kg);
+      const deltaDec = targetDec.minus(currentDec);
+      if (deltaDec.isZero()) {
+        return {
+          kind: "no_change",
+          message:
+            "Stok saat ini sudah sama dengan angka yang dimasukkan (selisih 0,00 kg).",
+        };
+      }
+
+      const deltaStr = deltaDec.toFixed(2);
+      const updatedRows = await tx.$queryRaw<{ qty_after_kg: string }[]>`
+        UPDATE stocks
+        SET qty_kg = CAST(${targetStr} AS NUMERIC(12,2))
+        WHERE product_id = ${params.productId}
+          AND CAST(${targetStr} AS NUMERIC(12,2)) >= 0
+        RETURNING qty_kg::text AS qty_after_kg
+      `;
+
+      const qtyAfterStr = new Decimal(updatedRows[0].qty_after_kg).toFixed(2);
+
+      const movement = await tx.stock_movements.create({
+        data: {
+          product_id: params.productId,
+          type: "adjustment",
+          delta_kg: new Prisma.Decimal(deltaStr),
+          qty_after_kg: new Prisma.Decimal(qtyAfterStr),
+          ref_type: "manual_adjustment",
+          reason: effectiveReason,
           actor_id: params.actorUserId,
         },
         select: {

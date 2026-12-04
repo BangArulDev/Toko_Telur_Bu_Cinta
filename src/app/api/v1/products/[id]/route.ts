@@ -8,7 +8,10 @@ import {
   deleteOrDeactivateProduct,
   toAdminProductDto,
 } from "@/lib/products";
-import { updateProductSchema } from "@/lib/validation/product";
+import {
+  quickPriceSchema,
+  updateProductSchema,
+} from "@/lib/validation/product";
 
 function parseProductId(rawId: string): bigint | null {
   if (!/^\d+$/.test(rawId)) return null;
@@ -34,6 +37,8 @@ function formatFieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 const patchStatusSchema = z.object({
   isActive: z.boolean({ message: "Status aktif tidak valid." }),
 });
+
+const patchProductSchema = z.union([patchStatusSchema, quickPriceSchema]);
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -139,13 +144,62 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const parsed = patchStatusSchema.safeParse(body);
-    if (!parsed.success) {
+    const isQuickPricePayload =
+      typeof body === "object" &&
+      body !== null &&
+      !Array.isArray(body) &&
+      ("pricePerKg" in body || "costPerKg" in body);
+
+    if (isQuickPricePayload) {
+      const parsedPrices = quickPriceSchema.safeParse(body);
+      if (!parsedPrices.success) {
+        return NextResponse.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message:
+                parsedPrices.error.issues[0]?.message ??
+                "Harga jual atau harga pokok tidak valid.",
+              fieldErrors: formatFieldErrors(parsedPrices.error.issues),
+            },
+          },
+          { status: 400 },
+        );
+      }
+
+      try {
+        const updated = await prisma.products.update({
+          where: { id: productId },
+          data: {
+            price_per_kg: new Prisma.Decimal(parsedPrices.data.pricePerKg),
+            cost_per_kg: new Prisma.Decimal(parsedPrices.data.costPerKg),
+          },
+          include: ADMIN_PRODUCT_INCLUDE,
+        });
+        return NextResponse.json({ item: toAdminProductDto(updated) }, { status: 200 });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2025"
+        ) {
+          return NextResponse.json(
+            { error: { code: "NOT_FOUND", message: "Produk tidak ditemukan." } },
+            { status: 404 },
+          );
+        }
+        throw error;
+      }
+    }
+
+    const parsed = patchProductSchema.safeParse(body);
+    if (!parsed.success || !("isActive" in parsed.data)) {
       return NextResponse.json(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.issues[0]?.message ?? "Status produk tidak valid.",
+            message:
+              (!parsed.success && parsed.error.issues[0]?.message) ||
+              "Status produk tidak valid.",
           },
         },
         { status: 400 },

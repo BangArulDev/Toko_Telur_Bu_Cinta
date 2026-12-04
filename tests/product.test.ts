@@ -610,4 +610,106 @@ describe("integrasi DB Neon: hapus vs nonaktifkan produk (data ZZ-TEST-*)", () =
     assert.ok(dbProduct);
     assert.equal(dbProduct.is_active, false);
   });
+
+  test("ubah cepat harga jual dan harga pokok lewat PATCH /api/v1/products/[id] hanya untuk admin", async () => {
+    const { prisma } = await import("../src/lib/db");
+    const { SESSION_COOKIE_NAME, signSessionToken } = await import(
+      "../src/lib/auth"
+    );
+    const { PATCH: patchProduct } = await import(
+      "../src/app/api/v1/products/[id]/route"
+    );
+
+    const product = await prisma.$transaction(async (tx) => {
+      const p = await tx.products.create({
+        data: {
+          name: `ZZ-TEST-UbahCepatHarga-${Date.now()}`,
+          price_per_kg: new Prisma.Decimal("30000"),
+          cost_per_kg: new Prisma.Decimal("24000"),
+          is_active: true,
+        },
+      });
+      await tx.stocks.create({
+        data: { product_id: p.id, qty_kg: new Prisma.Decimal("5.00") },
+      });
+      return p;
+    });
+    createdProductIds.push(product.id);
+
+    const adminUser = await prisma.users.findFirst({
+      where: { role: "admin", is_active: true },
+      select: { id: true },
+    });
+    const cashierUser = await prisma.users.findFirst({
+      where: { role: "cashier", is_active: true },
+      select: { id: true },
+    });
+
+    const ctx = { params: Promise.resolve({ id: product.id.toString() }) };
+
+    if (cashierUser) {
+      const cashierToken = await signSessionToken({
+        id: cashierUser.id,
+        role: "cashier",
+      });
+      const forbiddenRes = await patchProduct(
+        new Request(`http://localhost:3000/api/v1/products/${product.id}`, {
+          method: "PATCH",
+          headers: {
+            host: "localhost:3000",
+            origin: "http://localhost:3000",
+            cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(cashierToken)}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ pricePerKg: "32000", costPerKg: "25000" }),
+        }),
+        ctx,
+      );
+      assert.equal(forbiddenRes.status, 403);
+    }
+
+    if (adminUser) {
+      const adminToken = await signSessionToken({
+        id: adminUser.id,
+        role: "admin",
+      });
+      const adminCookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(adminToken)}`;
+
+      const badRes = await patchProduct(
+        new Request(`http://localhost:3000/api/v1/products/${product.id}`, {
+          method: "PATCH",
+          headers: {
+            host: "localhost:3000",
+            origin: "http://localhost:3000",
+            cookie: adminCookie,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ pricePerKg: "32000.5", costPerKg: "25000" }),
+        }),
+        ctx,
+      );
+      assert.equal(badRes.status, 400);
+
+      const okRes = await patchProduct(
+        new Request(`http://localhost:3000/api/v1/products/${product.id}`, {
+          method: "PATCH",
+          headers: {
+            host: "localhost:3000",
+            origin: "http://localhost:3000",
+            cookie: adminCookie,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ pricePerKg: "32500", costPerKg: "26000" }),
+        }),
+        ctx,
+      );
+      assert.equal(okRes.status, 200);
+      const body = (await okRes.json()) as {
+        item: { pricePerKg: string; costPerKg: string; isActive: boolean };
+      };
+      assert.equal(body.item.pricePerKg, "32500");
+      assert.equal(body.item.costPerKg, "26000");
+      assert.equal(body.item.isActive, true);
+    }
+  });
 });

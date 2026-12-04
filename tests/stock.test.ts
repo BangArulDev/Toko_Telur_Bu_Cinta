@@ -8,7 +8,9 @@ import { canAccessRoute } from "../src/lib/auth";
 import { formatDateTimeJakarta, formatSignedKg } from "../src/lib/format";
 import {
   adjustmentSchema,
+  DEFAULT_SET_STOCK_REASON,
   restockSchema,
+  setStockSchema,
 } from "../src/lib/validation/stock";
 import { proxy } from "../src/proxy";
 
@@ -50,6 +52,28 @@ test("validasi Zod tambah stok dan koreksi stok menerima desimal koma dan menola
   for (const badAdjust of ["", "0", "0,00", "-0", "abc", "1.000", "-1,234"]) {
     const a = adjustmentSchema.safeParse({ deltaKg: badAdjust, reason: "Uji" });
     assert.equal(a.success, false, `koreksi "${badAdjust}" harus ditolak`);
+  }
+
+  const okSetZero = setStockSchema.safeParse({ targetQtyKg: "0", reason: "" });
+  assert.equal(okSetZero.success, true);
+  if (okSetZero.success) {
+    assert.equal(okSetZero.data.targetQtyKg, "0.00");
+    assert.equal(okSetZero.data.reason, DEFAULT_SET_STOCK_REASON);
+  }
+
+  const okSetDecimal = setStockSchema.safeParse({
+    targetQtyKg: "12,5",
+    reason: "  Opname pagi  ",
+  });
+  assert.equal(okSetDecimal.success, true);
+  if (okSetDecimal.success) {
+    assert.equal(okSetDecimal.data.targetQtyKg, "12.50");
+    assert.equal(okSetDecimal.data.reason, "Opname pagi");
+  }
+
+  for (const badTarget of ["", "-1,00", "abc", "1.000", "1,234"]) {
+    const s = setStockSchema.safeParse({ targetQtyKg: badTarget, reason: "" });
+    assert.equal(s.success, false, `atur stok "${badTarget}" harus ditolak`);
   }
 });
 
@@ -142,6 +166,11 @@ test("rute /admin/stok dan /api/v1/stocks hanya untuk admin serta menolak Origin
   const { POST: adjustPost } = await import(
     "../src/app/api/v1/stocks/[productId]/adjust/route"
   );
+  const { POST: setPost } = await import(
+    "../src/app/api/v1/stocks/[productId]/set/route"
+  );
+
+  assert.equal(canAccessRoute("cashier", "/api/v1/stocks/1/set"), false);
 
   const evilHeaders = {
     host: "localhost:3000",
@@ -169,6 +198,26 @@ test("rute /admin/stok dan /api/v1/stocks hanya untuk admin serta menolak Origin
     ctx,
   );
   assert.equal(adjustRes.status, 403);
+
+  const setCrossOriginRes = await setPost(
+    new Request("http://localhost:3000/api/v1/stocks/1/set", {
+      method: "POST",
+      headers: evilHeaders,
+      body: JSON.stringify({ targetQtyKg: "5,00" }),
+    }),
+    ctx,
+  );
+  assert.equal(setCrossOriginRes.status, 403);
+
+  const setAnonRes = await setPost(
+    new Request("http://localhost:3000/api/v1/stocks/1/set", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ targetQtyKg: "5,00" }),
+    }),
+    ctx,
+  );
+  assert.equal(setAnonRes.status, 401);
 });
 
 describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ-TEST-*)", () => {
@@ -438,5 +487,82 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
     const dbProduct = await prisma.products.findUnique({ where: { id: product.id } });
     assert.ok(dbProduct);
     assert.equal(dbProduct.is_active, false);
+  });
+
+  test("Atur stok menjadi menghasilkan stok eksak, mengisi alasan otomatis jika kosong, dan menolak selisih nol", async () => {
+    const { prisma } = await import("../src/lib/db");
+    const { setStockToTarget } = await import("../src/lib/stocks");
+
+    const { product } = await createTestProductWithStock({
+      suffix: "AturEksak",
+      qtyKg: "10.00",
+    });
+
+    // Turunkan ke 6,75 kg tanpa mengisi alasan -> alasan otomatis "Penyesuaian stok"
+    const downRes = await setStockToTarget({
+      productId: product.id,
+      targetQtyKg: "6.75",
+      reason: "",
+      actorUserId: null,
+    });
+    assert.equal(downRes.kind, "ok");
+    if (downRes.kind === "ok") {
+      createdMovementIds.push(BigInt(downRes.movement.id));
+      assert.equal(downRes.item.qtyKg, "6.75");
+      assert.equal(downRes.movement.type, "adjustment");
+      assert.equal(downRes.movement.refType, "manual_adjustment");
+      assert.equal(downRes.movement.deltaKg, "-3.25");
+      assert.equal(downRes.movement.qtyAfterKg, "6.75");
+      assert.equal(downRes.movement.reason, DEFAULT_SET_STOCK_REASON);
+    }
+
+    // Naikkan ke 12,25 kg dengan alasan khusus
+    const upRes = await setStockToTarget({
+      productId: product.id,
+      targetQtyKg: "12.25",
+      reason: "ZZ-TEST Hitung ulang rak",
+      actorUserId: null,
+    });
+    assert.equal(upRes.kind, "ok");
+    if (upRes.kind === "ok") {
+      createdMovementIds.push(BigInt(upRes.movement.id));
+      assert.equal(upRes.item.qtyKg, "12.25");
+      assert.equal(upRes.movement.deltaKg, "5.50");
+      assert.equal(upRes.movement.reason, "ZZ-TEST Hitung ulang rak");
+    }
+
+    // Selisih nol (tetap 12,25 kg) harus ditolak tanpa membuat stock_movements baru
+    const zeroDiffRes = await setStockToTarget({
+      productId: product.id,
+      targetQtyKg: "12.25",
+      reason: "Tidak berubah",
+      actorUserId: null,
+    });
+    assert.equal(zeroDiffRes.kind, "no_change");
+
+    // Atur menjadi 0,00 kg -> eksak 0,00
+    const zeroStockRes = await setStockToTarget({
+      productId: product.id,
+      targetQtyKg: "0.00",
+      reason: null,
+      actorUserId: null,
+    });
+    assert.equal(zeroStockRes.kind, "ok");
+    if (zeroStockRes.kind === "ok") {
+      createdMovementIds.push(BigInt(zeroStockRes.movement.id));
+      assert.equal(zeroStockRes.item.qtyKg, "0.00");
+      assert.equal(zeroStockRes.movement.deltaKg, "-12.25");
+      assert.equal(zeroStockRes.movement.reason, DEFAULT_SET_STOCK_REASON);
+    }
+
+    const stockRow = await prisma.stocks.findUniqueOrThrow({
+      where: { product_id: product.id },
+    });
+    assert.equal(new Decimal(stockRow.qty_kg.toString()).toFixed(2), "0.00");
+
+    const movCount = await prisma.stock_movements.count({
+      where: { product_id: product.id },
+    });
+    assert.equal(movCount, 3);
   });
 });

@@ -101,5 +101,11 @@ export const updateProductSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+export const quickPriceSchema = z.object({
+  pricePerKg: rupiahField("Harga jual per kg", "30000"),
+  costPerKg: rupiahField("Harga pokok per kg", "24000"),
+});
+
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type QuickPriceInput = z.infer<typeof quickPriceSchema>;

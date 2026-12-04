@@ -220,7 +220,9 @@ export function canAccessRoute(role: StaffRole, pathname: string): boolean {
     pathname === "/kasir" ||
     pathname.startsWith("/kasir/") ||
     pathname === "/api/v1/kasir" ||
-    pathname.startsWith("/api/v1/kasir/")
+    pathname.startsWith("/api/v1/kasir/") ||
+    pathname === "/api/v1/pos" ||
+    pathname.startsWith("/api/v1/pos/")
   ) {
     return role === "admin" || role === "cashier";
   }

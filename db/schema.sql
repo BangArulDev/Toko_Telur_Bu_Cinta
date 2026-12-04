@@ -206,7 +206,7 @@ CREATE TABLE transaction_items (
   qty_kg          NUMERIC(12,2) NOT NULL CHECK (qty_kg > 0),
   unit_price      NUMERIC(14,0) NOT NULL CHECK (unit_price >= 0),  -- harga jual/kg saat transaksi
   unit_cost       NUMERIC(14,0) NOT NULL CHECK (unit_cost >= 0),   -- harga pokok/kg saat transaksi
-  line_total      NUMERIC(14,0) NOT NULL CHECK (line_total >= 0)   -- qty_kg * unit_price (dibulatkan)
+  line_total      NUMERIC(14,2) NOT NULL CHECK (line_total >= 0)   -- eksak qty_kg * unit_price (2 desimal)
 );
 CREATE INDEX idx_trx_items_trx     ON transaction_items(transaction_id);
 CREATE INDEX idx_trx_items_product ON transaction_items(product_id);
@@ -330,8 +330,8 @@ WHERE p.is_active
 CREATE VIEW v_sales_items AS
 SELECT t.id AS transaction_id, t.trx_no, t.source, t.sold_at,
        i.product_id, i.product_name, i.qty_kg, i.unit_price, i.unit_cost,
-       i.line_total                                     AS revenue,      -- sama dengan struk (sudah dibulatkan)
-       i.line_total - ROUND(i.qty_kg * i.unit_cost, 0)  AS gross_profit  -- pendapatan - HPP, konsisten dengan revenue
+       i.line_total                          AS revenue,      -- eksak qty_kg * unit_price
+       i.line_total - i.qty_kg * i.unit_cost AS gross_profit  -- pendapatan - HPP (tanpa pembulatan per baris)
 FROM transactions t
 JOIN transaction_items i ON i.transaction_id = t.id
 WHERE t.sold_at IS NOT NULL AND t.status <> 'void';

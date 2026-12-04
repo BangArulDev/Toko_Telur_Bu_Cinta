@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import {
+  countNewOnlineOrders,
+  listAdminOnlineOrders,
+} from "@/lib/admin-orders";
+import { withApiAuth } from "@/lib/dal";
+import {
+  ADMIN_ORDER_STATUS_FILTERS,
+  type AdminOrderStatusFilter,
+} from "@/lib/validation/admin-order";
+
+function parseStatusFilter(raw: string | null): AdminOrderStatusFilter {
+  if (
+    raw &&
+    (ADMIN_ORDER_STATUS_FILTERS as readonly string[]).includes(raw)
+  ) {
+    return raw as AdminOrderStatusFilter;
+  }
+  return "all";
+}
+
+export async function GET(request: Request) {
+  return withApiAuth(request, ["admin"], async () => {
+    const { searchParams } = new URL(request.url);
+    const status = parseStatusFilter(searchParams.get("status"));
+
+    const [orders, newCount] = await Promise.all([
+      listAdminOnlineOrders({ status }),
+      countNewOnlineOrders(),
+    ]);
+
+    return NextResponse.json({ orders, newCount });
+  });
+}

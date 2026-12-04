@@ -5,6 +5,7 @@ import { formatKg, formatRupiah } from "@/lib/format";
 import type { AdminProductDto } from "@/lib/products";
 import {
   createProductSchema,
+  quickPriceSchema,
   updateProductSchema,
 } from "@/lib/validation/product";
 
@@ -75,6 +76,13 @@ export function AdminProductsManager({
 
   const [confirmAction, setConfirmAction] = useState<ConfirmState>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [quickPriceEdit, setQuickPriceEdit] = useState<{
+    productId: string;
+    pricePerKg: string;
+    costPerKg: string;
+  } | null>(null);
+  const [quickPriceBusy, setQuickPriceBusy] = useState(false);
+  const [quickPriceError, setQuickPriceError] = useState("");
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null,
   );
@@ -275,6 +283,69 @@ export function AdminProductsManager({
     }
   }
 
+  function startQuickPriceEdit(product: AdminProductDto) {
+    setQuickPriceEdit({
+      productId: product.id,
+      pricePerKg: product.pricePerKg,
+      costPerKg: product.costPerKg,
+    });
+    setQuickPriceError("");
+  }
+
+  function cancelQuickPriceEdit() {
+    if (quickPriceBusy) return;
+    setQuickPriceEdit(null);
+    setQuickPriceError("");
+  }
+
+  async function saveQuickPriceEdit(product: AdminProductDto) {
+    if (!quickPriceEdit || quickPriceBusy) return;
+
+    const parsed = quickPriceSchema.safeParse({
+      pricePerKg: quickPriceEdit.pricePerKg,
+      costPerKg: quickPriceEdit.costPerKg,
+    });
+    if (!parsed.success) {
+      setQuickPriceError(
+        parsed.error.issues[0]?.message ?? "Harga tidak valid.",
+      );
+      return;
+    }
+
+    setQuickPriceError("");
+    setQuickPriceBusy(true);
+    try {
+      const response = await fetch(`/api/v1/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.item) {
+        setQuickPriceError(
+          data?.error?.message ?? "Gagal menyimpan perubahan harga.",
+        );
+        return;
+      }
+
+      const updatedItem = data.item as AdminProductDto;
+      setProducts((prev) =>
+        prev.map((row) =>
+          row.id === updatedItem.id ? updatedItem : row,
+        ),
+      );
+      setQuickPriceEdit(null);
+      setNotice({
+        type: "ok",
+        text: `Harga "${updatedItem.name}" berhasil diperbarui.`,
+      });
+    } catch {
+      setQuickPriceError("Gagal terhubung ke server.");
+    } finally {
+      setQuickPriceBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
@@ -395,10 +466,51 @@ export function AdminProductsManager({
                     </div>
                   </td>
                   <td className="px-4 py-3.5 font-medium text-[#3B2415]">
-                    {formatRupiah(product.pricePerKg)}
+                    {quickPriceEdit?.productId === product.id ? (
+                      <div className="space-y-1">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`Harga jual cepat ${product.name}`}
+                          value={quickPriceEdit.pricePerKg}
+                          disabled={quickPriceBusy}
+                          onChange={(e) =>
+                            setQuickPriceEdit({
+                              ...quickPriceEdit,
+                              pricePerKg: e.target.value,
+                            })
+                          }
+                          className="w-28 rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                        />
+                        {quickPriceError ? (
+                          <p className="max-w-[220px] text-xs font-normal text-red-700">
+                            {quickPriceError}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      formatRupiah(product.pricePerKg)
+                    )}
                   </td>
                   <td className="px-4 py-3.5 text-[#5C3D26]">
-                    {formatRupiah(product.costPerKg)}
+                    {quickPriceEdit?.productId === product.id ? (
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`Harga pokok cepat ${product.name}`}
+                        value={quickPriceEdit.costPerKg}
+                        disabled={quickPriceBusy}
+                        onChange={(e) =>
+                          setQuickPriceEdit({
+                            ...quickPriceEdit,
+                            costPerKg: e.target.value,
+                          })
+                        }
+                        className="w-28 rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                      />
+                    ) : (
+                      formatRupiah(product.costPerKg)
+                    )}
                   </td>
                   <td className="px-4 py-3.5 font-medium text-[#3B2415]">
                     {formatKg(product.qtyKg)}
@@ -416,34 +528,64 @@ export function AdminProductsManager({
                   </td>
                   <td className="px-5 py-3.5">
                     <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(product)}
-                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
-                      >
-                        Ubah
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!product.isActive}
-                        onClick={() =>
-                          setConfirmAction({ kind: "deactivate", product })
-                        }
-                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B4A31] hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        Nonaktifkan
-                      </button>
-                      {product.canDelete ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setConfirmAction({ kind: "delete", product })
-                          }
-                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
-                        >
-                          Hapus
-                        </button>
-                      ) : null}
+                      {quickPriceEdit?.productId === product.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={quickPriceBusy}
+                            onClick={() => void saveQuickPriceEdit(product)}
+                            className="rounded-lg bg-[#4A2E1B] px-3 py-1.5 text-xs font-semibold text-[#FBF5EC] hover:bg-[#3A2314] disabled:opacity-60"
+                          >
+                            {quickPriceBusy ? "Menyimpan..." : "Simpan"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={quickPriceBusy}
+                            onClick={cancelQuickPriceEdit}
+                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                          >
+                            Batal
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startQuickPriceEdit(product)}
+                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                          >
+                            Ubah harga
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(product)}
+                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                          >
+                            Ubah
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!product.isActive}
+                            onClick={() =>
+                              setConfirmAction({ kind: "deactivate", product })
+                            }
+                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B4A31] hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            Nonaktifkan
+                          </button>
+                          {product.canDelete ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmAction({ kind: "delete", product })
+                              }
+                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                            >
+                              Hapus
+                            </button>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

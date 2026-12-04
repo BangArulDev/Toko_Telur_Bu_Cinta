@@ -1,0 +1,89 @@
+import { z } from "zod";
+import { parseKgDecimal } from "./product";
+
+export const ADMIN_ORDER_ACTIONS = [
+  "mark_paid",
+  "process",
+  "ready",
+  "complete",
+  "cancel",
+] as const;
+
+export type AdminOrderAction = (typeof ADMIN_ORDER_ACTIONS)[number];
+
+export const ADMIN_ORDER_STATUS_FILTERS = [
+  "all",
+  "pending_payment",
+  "paid",
+  "processing",
+  "ready",
+  "completed",
+  "cancelled",
+  "expired",
+] as const;
+
+export type AdminOrderStatusFilter = (typeof ADMIN_ORDER_STATUS_FILTERS)[number];
+
+export const adminOrderActionSchema = z
+  .object({
+    action: z.enum(ADMIN_ORDER_ACTIONS, {
+      message: "Aksi pesanan tidak dikenali.",
+    }),
+    reason: z
+      .union([z.string(), z.null(), z.undefined()])
+      .optional()
+      .transform((val) => {
+        if (typeof val !== "string") return null;
+        const trimmed = val.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === "cancel") {
+      if (!data.reason || data.reason.length < 3) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reason"],
+          message: "Alasan pembatalan wajib diisi (minimal 3 karakter).",
+        });
+      } else if (data.reason.length > 300) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["reason"],
+          message: "Alasan pembatalan maksimal 300 karakter.",
+        });
+      }
+    }
+  });
+
+export type AdminOrderActionInput = z.infer<typeof adminOrderActionSchema>;
+
+const optionalShortText = (maxLen: number, label: string) =>
+  z
+    .union([z.string(), z.null(), z.undefined()])
+    .transform((val) => (typeof val === "string" ? val.trim() : ""))
+    .refine((val) => val.length <= maxLen, {
+      message: `${label} maksimal ${maxLen} karakter.`,
+    });
+
+export const adminSettingsSchema = z.object({
+  storeName: z
+    .string({ message: "Nama toko wajib diisi." })
+    .trim()
+    .min(1, "Nama toko wajib diisi.")
+    .max(120, "Nama toko maksimal 120 karakter."),
+  storeAddress: optionalShortText(500, "Alamat toko"),
+  storePhone: optionalShortText(50, "Telepon toko"),
+  bankName: optionalShortText(80, "Nama bank"),
+  bankAccountNo: optionalShortText(80, "Nomor rekening"),
+  bankAccountName: optionalShortText(120, "Nama pemilik rekening"),
+  lowStockThresholdKg: z
+    .union([z.string(), z.number(), z.null(), z.undefined()])
+    .transform((val) => parseKgDecimal(val))
+    .refine((val): val is string => val !== null, {
+      message:
+        "Ambang stok sedikit wajib diisi angka 0 atau lebih (contoh: 5 atau 2,5).",
+    }),
+});
+
+export type AdminSettingsInput = z.infer<typeof adminSettingsSchema>;
