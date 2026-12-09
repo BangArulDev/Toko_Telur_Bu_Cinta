@@ -50,6 +50,12 @@ async function AdminContent() {
             Kelola Stok
           </Link>
           <Link
+            href="/admin/laporan"
+            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+          >
+            Laporan Penjualan
+          </Link>
+          <Link
             href="/admin/pengaturan"
             className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
           >

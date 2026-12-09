@@ -212,7 +212,9 @@ export function canAccessRoute(role: StaffRole, pathname: string): boolean {
     pathname === "/api/v1/products" ||
     pathname.startsWith("/api/v1/products/") ||
     pathname === "/api/v1/stocks" ||
-    pathname.startsWith("/api/v1/stocks/")
+    pathname.startsWith("/api/v1/stocks/") ||
+    pathname === "/api/v1/reports" ||
+    pathname.startsWith("/api/v1/reports/")
   ) {
     return role === "admin";
   }
