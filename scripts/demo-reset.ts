@@ -318,7 +318,9 @@ async function createDemoExamples(
   const { createPosTransaction, calculatePosTotals } = await import(
     "../src/lib/pos"
   );
-  const { createOnlineOrder } = await import("../src/lib/orders");
+  const { createOnlineOrder, getAvailablePaymentMethods } = await import(
+    "../src/lib/orders"
+  );
   const { applyAdminOrderAction } = await import("../src/lib/admin-orders");
 
   const [admin, cashier] = await Promise.all([
@@ -424,7 +426,14 @@ async function createDemoExamples(
   ] as const;
 
   const onlineOrders: DemoSummary["onlineOrders"] = [];
+  const availableMethods = await getAvailablePaymentMethods();
   for (const spec of onlineSpecs) {
+    if (!availableMethods.includes(spec.paymentMethod)) {
+      console.log(
+        `- Contoh pesanan ${spec.paymentMethod} dilewati karena metode itu tidak tersedia di Pengaturan Toko.`,
+      );
+      continue;
+    }
     const created = await createOnlineOrder({
       items: [
         {

@@ -66,24 +66,52 @@ const optionalShortText = (maxLen: number, label: string) =>
       message: `${label} maksimal ${maxLen} karakter.`,
     });
 
-export const adminSettingsSchema = z.object({
-  storeName: z
-    .string({ message: "Nama toko wajib diisi." })
-    .trim()
-    .min(1, "Nama toko wajib diisi.")
-    .max(120, "Nama toko maksimal 120 karakter."),
-  storeAddress: optionalShortText(500, "Alamat toko"),
-  storePhone: optionalShortText(50, "Telepon toko"),
-  bankName: optionalShortText(80, "Nama bank"),
-  bankAccountNo: optionalShortText(80, "Nomor rekening"),
-  bankAccountName: optionalShortText(120, "Nama pemilik rekening"),
-  lowStockThresholdKg: z
-    .union([z.string(), z.number(), z.null(), z.undefined()])
-    .transform((val) => parseKgDecimal(val))
-    .refine((val): val is string => val !== null, {
-      message:
-        "Ambang stok sedikit wajib diisi angka 0 atau lebih (contoh: 5 atau 2,5).",
-    }),
-});
+export const adminSettingsSchema = z
+  .object({
+    storeName: z
+      .string({ message: "Nama toko wajib diisi." })
+      .trim()
+      .min(1, "Nama toko wajib diisi.")
+      .max(120, "Nama toko maksimal 120 karakter."),
+    storeAddress: optionalShortText(500, "Alamat toko"),
+    storePhone: optionalShortText(50, "Telepon toko"),
+    bankName: optionalShortText(80, "Nama bank"),
+    bankAccountNo: optionalShortText(80, "Nomor rekening"),
+    bankAccountName: optionalShortText(120, "Nama pemilik rekening"),
+    codEnabled: z.boolean({ message: "Status COD tidak valid." }),
+    bankTransferEnabled: z.boolean({ message: "Status Transfer Bank tidak valid." }),
+    lowStockThresholdKg: z
+      .union([z.string(), z.number(), z.null(), z.undefined()])
+      .transform((val) => parseKgDecimal(val))
+      .refine((val): val is string => val !== null, {
+        message:
+          "Ambang stok sedikit wajib diisi angka 0 atau lebih (contoh: 5 atau 2,5).",
+      }),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.codEnabled && !data.bankTransferEnabled) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["paymentMethods"],
+        message: "Minimal satu metode pembayaran harus aktif.",
+      });
+    }
+    if (data.bankTransferEnabled) {
+      const requiredBankFields = [
+        ["bankName", "Nama bank"],
+        ["bankAccountNo", "Nomor rekening"],
+        ["bankAccountName", "Nama pemilik rekening"],
+      ] as const;
+      for (const [field, label] of requiredBankFields) {
+        if (!data[field]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message: `${label} wajib diisi jika Transfer Bank aktif.`,
+          });
+        }
+      }
+    }
+  });
 
 export type AdminSettingsInput = z.infer<typeof adminSettingsSchema>;

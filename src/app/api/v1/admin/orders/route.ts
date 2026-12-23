@@ -24,8 +24,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = parseStatusFilter(searchParams.get("status"));
 
+    const q = (searchParams.get("q") ?? "").trim().slice(0, 100);
+
     const [orders, newCount] = await Promise.all([
-      listAdminOnlineOrders({ status }),
+      listAdminOnlineOrders({ status, q }),
       countNewOnlineOrders(),
     ]);
 

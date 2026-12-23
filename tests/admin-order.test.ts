@@ -63,6 +63,8 @@ test("validasi admin pesanan/pengaturan, aturan urutan status, dan RBAC admin-on
     bankName: "BRI",
     bankAccountNo: "0123456789",
     bankAccountName: "Bu Cinta",
+    codEnabled: true,
+    bankTransferEnabled: true,
     lowStockThresholdKg: "7,5",
   });
   assert.equal(parsedSettings.success, true);
@@ -202,6 +204,14 @@ test("validasi admin pesanan/pengaturan, aturan urutan status, dan RBAC admin-on
   );
   assert.equal(evilSettingsPut.status, 403);
 });
+
+const TEST_PAYMENT_SETTINGS = [
+  { key: "payment_methods", value: { cod: true, bank_transfer: true } },
+  {
+    key: "bank_account",
+    value: { bank: "BRI", account_no: "0123456789", account_name: "Uji" },
+  },
+];
 
 describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sales_items, pengaturan, dan RBAC kasir (ZZ-TEST-)", () => {
   const TEST_COUNTER_SCOPE = "ZZ-TEST-order";
@@ -406,7 +416,10 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
         customerNote: "Transfer ya",
         paymentMethod: "bank_transfer",
       },
-      { counterScope: TEST_COUNTER_SCOPE },
+      {
+        counterScope: TEST_COUNTER_SCOPE,
+        paymentSettings: TEST_PAYMENT_SETTINGS,
+      },
     );
     assert.equal(transferOrderRes.kind, "ok");
     if (transferOrderRes.kind !== "ok") return;
@@ -595,6 +608,28 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
     );
     assert.ok(codIdx !== -1 && transferIdx !== -1);
     assert.ok(codIdx < transferIdx);
+
+    // Pencarian nomor pesanan dan nama pelanggan, digabung dengan filter status
+    const transferNo = transferOrderRow.order_no;
+    const searchIds = async (q: string, status?: "completed" | "cancelled") =>
+      (await listAdminOnlineOrders({ q, status })).map((o) => o.id);
+    const transferId = transferOrderRow.id.toString();
+    const codId = codRow.id.toString();
+
+    assert.deepEqual(await searchIds(transferNo), [transferId]);
+    assert.deepEqual(await searchIds(`  ${transferNo.toLowerCase()} `), [
+      transferId,
+    ]);
+    assert.ok((await searchIds("zz-test cod")).includes(codId));
+    assert.equal((await searchIds("zz-test cod")).includes(transferId), false);
+    assert.ok((await searchIds("zz-test cod", "completed")).includes(codId));
+    assert.equal(
+      (await searchIds("zz-test cod", "cancelled")).includes(codId),
+      false,
+    );
+    // Karakter % dan _ dicari apa adanya, bukan sebagai wildcard
+    assert.deepEqual(await searchIds("ZZ%COD"), []);
+    assert.deepEqual(await searchIds("ZZ_TEST COD"), []);
   });
 
   test("pembatalan dengan alasan wajib me-void transaksi, mengembalikan stok atomik, mencatat release, dan tidak masuk laporan", async () => {
@@ -762,7 +797,14 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
     // Simpan snapshot asli store_settings lalu uji pembaruan dan pulihkan kembali
     const originalRows = await prisma.store_settings.findMany({
       where: {
-        key: { in: ["store_profile", "bank_account", "low_stock_threshold"] },
+        key: {
+          in: [
+            "store_profile",
+            "bank_account",
+            "low_stock_threshold",
+            "payment_methods",
+          ],
+        },
       },
     });
 
@@ -780,6 +822,8 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
           bankName: "BCA",
           bankAccountNo: "99887766",
           bankAccountName: "Bu Cinta Uji",
+          codEnabled: false,
+          bankTransferEnabled: true,
           lowStockThresholdKg: "7.50",
         },
         actorUserId: adminUser?.id ?? null,
@@ -793,6 +837,8 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
       assert.equal(reloaded.storeAddress, "Jl. Purwodadi Uji");
       assert.equal(reloaded.bankAccountNo, "99887766");
       assert.equal(reloaded.lowStockThresholdKg, "7.50");
+      assert.equal(reloaded.codEnabled, false);
+      assert.equal(reloaded.bankTransferEnabled, true);
     } finally {
       for (const row of originalRows) {
         await prisma.store_settings.upsert({

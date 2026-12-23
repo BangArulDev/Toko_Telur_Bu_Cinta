@@ -170,6 +170,14 @@ test("validasi pesanan online: min/step 0,25 kg, batas 20/50 kg, telepon, nama, 
   assert.match(honeypotJson.order.orderNo, /^TLR-\d{8}-0000$/);
 });
 
+const TEST_PAYMENT_SETTINGS = [
+  { key: "payment_methods", value: { cod: true, bank_transfer: true } },
+  {
+    key: "bank_account",
+    value: { bank: "BRI", account_no: "0123456789", account_name: "Uji" },
+  },
+];
+
 describe("integrasi DB Neon: pesanan online, atomisitas, konkurensi, anti-penyalahgunaan, dan pembersihan ZZ-TEST", () => {
   const TEST_COUNTER_SCOPE = "ZZ-TEST-order";
   const createdMovementIds: bigint[] = [];
@@ -375,7 +383,10 @@ describe("integrasi DB Neon: pesanan online, atomisitas, konkurensi, anti-penyal
         customerNote: clientParsed.customerNote,
         paymentMethod: clientParsed.paymentMethod,
       },
-      { counterScope: TEST_COUNTER_SCOPE },
+      {
+        counterScope: TEST_COUNTER_SCOPE,
+        paymentSettings: TEST_PAYMENT_SETTINGS,
+      },
     );
 
     assert.equal(res.kind, "ok");
@@ -462,6 +473,71 @@ describe("integrasi DB Neon: pesanan online, atomisitas, konkurensi, anti-penyal
     });
     await trackCreatedOrderIds(oddOrderRow.id, oddOrderRow.transaction_id);
     assert.equal(oddRoundRes.order.total, "6813");
+  });
+
+  test("metode bayar nonaktif atau transfer tanpa rekening ditolak server tanpa mengubah stok", async () => {
+    const { prisma } = await import("../src/lib/db");
+    const { createOnlineOrder } = await import("../src/lib/orders");
+
+    const { product } = await createTestOrderProduct({
+      suffix: "MetodeBayar",
+      pricePerKg: "30000",
+      costPerKg: "24000",
+      qtyKg: "2.00",
+    });
+    const [, bankRow] = TEST_PAYMENT_SETTINGS;
+    const cases = [
+      {
+        method: "cod" as const,
+        settings: [
+          { key: "payment_methods", value: { cod: false, bank_transfer: true } },
+          bankRow,
+        ],
+      },
+      {
+        method: "bank_transfer" as const,
+        settings: [
+          { key: "payment_methods", value: { cod: true, bank_transfer: false } },
+          bankRow,
+        ],
+      },
+      {
+        method: "bank_transfer" as const,
+        settings: [
+          { key: "payment_methods", value: { cod: true, bank_transfer: true } },
+          {
+            key: "bank_account",
+            value: { bank: "BRI", account_no: "", account_name: "Uji" },
+          },
+        ],
+      },
+    ];
+
+    for (const item of cases) {
+      const res = await createOnlineOrder(
+        {
+          items: [{ productId: product.id, qtyKg: "0.50" }],
+          customerName: "ZZ-TEST Metode",
+          customerPhone: "081234560077",
+          shipAddress: "Jl. Purwodadi Raya No. 77",
+          customerNote: null,
+          paymentMethod: item.method,
+        },
+        { counterScope: TEST_COUNTER_SCOPE, paymentSettings: item.settings },
+      );
+      if (res.kind === "ok") {
+        const row = await prisma.online_orders.findUniqueOrThrow({
+          where: { order_no: res.order.orderNo },
+        });
+        await trackCreatedOrderIds(row.id, row.transaction_id);
+      }
+      assert.equal(res.kind, "payment_unavailable");
+    }
+
+    const stockRow = await prisma.stocks.findUniqueOrThrow({
+      where: { product_id: product.id },
+    });
+    assert.equal(new Decimal(stockRow.qty_kg.toString()).toFixed(2), "2.00");
   });
 
   test("stok kurang ditolak tanpa mengubah stok, dan kegagalan tengah transaksi membatalkan semuanya", async () => {
@@ -709,7 +785,10 @@ describe("integrasi DB Neon: pesanan online, atomisitas, konkurensi, anti-penyal
 
     const body = (await response.json()) as {
       products: Array<Record<string, unknown>>;
+      paymentMethods: string[];
     };
+    assert.ok(Array.isArray(body.paymentMethods));
+    assert.deepEqual(Object.keys(body).sort(), ["paymentMethods", "products"]);
     const foundActive = body.products.find((p) => p.name === activeName);
     const foundInactive = body.products.find((p) => p.name === inactiveName);
 

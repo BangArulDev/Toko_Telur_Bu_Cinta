@@ -161,13 +161,23 @@ export async function countNewOnlineOrders(
 }
 
 export async function listAdminOnlineOrders(
-  filters?: { status?: AdminOrderStatusFilter },
+  filters?: { status?: AdminOrderStatusFilter; q?: string },
   db: typeof prisma = prisma,
 ): Promise<AdminOrderDetailDto[]> {
   const statusFilter = filters?.status ?? "all";
   const where: Prisma.online_ordersWhereInput = {};
   if (statusFilter !== "all") {
     where.status = statusFilter;
+  }
+
+  const q = filters?.q?.trim();
+  if (q) {
+    // Prisma tidak meng-escape wildcard LIKE, jadi % dan _ dicari apa adanya
+    const contains = q.replace(/[\\%_]/g, "\\$&");
+    where.OR = [
+      { order_no: { contains, mode: "insensitive" } },
+      { customer_name: { contains, mode: "insensitive" } },
+    ];
   }
 
   const rows = await db.online_orders.findMany({
