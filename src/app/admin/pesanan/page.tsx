@@ -3,6 +3,7 @@ import { AdminForbidden } from "@/components/admin-forbidden";
 import { AdminOrdersManager } from "@/components/admin-orders-manager";
 import {
   countNewOnlineOrders,
+  countRefundDueOrders,
   listAdminOnlineOrders,
 } from "@/lib/admin-orders";
 import { StaffPageHeader } from "@/components/staff-page-header";
@@ -17,9 +18,10 @@ async function AdminOrdersContent() {
   }
 
   await expireOverdueOrdersOnVisit();
-  const [initialOrders, initialNewCount] = await Promise.all([
+  const [initialOrders, initialNewCount, initialRefundDueCount] = await Promise.all([
     listAdminOnlineOrders(),
     countNewOnlineOrders(),
+    countRefundDueOrders(),
   ]);
 
   return (
@@ -33,6 +35,7 @@ async function AdminOrdersContent() {
       <AdminOrdersManager
         initialOrders={initialOrders}
         initialNewCount={initialNewCount}
+        initialRefundDueCount={initialRefundDueCount}
       />
     </main>
   );

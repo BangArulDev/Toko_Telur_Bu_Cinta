@@ -63,21 +63,12 @@ export async function releaseOnlineOrder(
     },
   });
 
+  // Pembayaran yang sudah lunas tetap "paid" sampai admin memastikan dananya kembali
   const payment = order.transactions.payments[0];
   if (payment?.status === "pending") {
     await tx.payments.update({
       where: { id: payment.id },
       data: { status: "failed" },
-    });
-  } else if (payment?.status === "paid") {
-    await tx.payments.update({
-      where: { id: payment.id },
-      data: {
-        status: "refunded",
-        refunded_amount: payment.amount,
-        refunded_at: now,
-        refund_note: reason,
-      },
     });
   }
 

@@ -159,13 +159,37 @@ export async function countNewOnlineOrders(
   });
 }
 
+export async function getLatestOnlineOrderId(
+  db: typeof prisma = prisma,
+): Promise<string> {
+  const latest = await db.online_orders.findFirst({
+    orderBy: { id: "desc" },
+    select: { id: true },
+  });
+  return (latest?.id ?? BigInt(0)).toString();
+}
+
+/** Pesanan batal yang sudah dibayar, tetapi dananya belum dikembalikan. */
+const REFUND_DUE_WHERE = {
+  status: "cancelled",
+  transactions: { payments: { some: { status: "paid" } } },
+} satisfies Prisma.online_ordersWhereInput;
+
+export async function countRefundDueOrders(
+  db: typeof prisma = prisma,
+): Promise<number> {
+  return db.online_orders.count({ where: REFUND_DUE_WHERE });
+}
+
 export async function listAdminOnlineOrders(
   filters?: { status?: AdminOrderStatusFilter; q?: string },
   db: typeof prisma = prisma,
 ): Promise<AdminOrderDetailDto[]> {
   const statusFilter = filters?.status ?? "all";
   const where: Prisma.online_ordersWhereInput = {};
-  if (statusFilter !== "all") {
+  if (statusFilter === "refund_due") {
+    Object.assign(where, REFUND_DUE_WHERE);
+  } else if (statusFilter !== "all") {
     where.status = statusFilter;
   }
 
@@ -276,7 +300,8 @@ export function resolveAdminOrderTransition(
       if (currentStatus === "ready") {
         return {
           ok: false,
-          message: "Pesanan yang sudah Siap/Dikirim tidak dapat dibatalkan.",
+          message:
+            "Pesanan yang sudah Siap/Dikirim tidak dapat dibatalkan. Gunakan Gagal dikirim jika pembeli tidak menerima barang.",
         };
       }
       if (
@@ -288,6 +313,26 @@ export function resolveAdminOrderTransition(
           ok: false,
           message:
             "Pesanan yang sudah selesai, dibatalkan, atau kedaluwarsa tidak dapat dibatalkan.",
+        };
+      }
+      return { ok: true, nextStatus: "cancelled" };
+    }
+
+    case "fail_delivery": {
+      if (currentStatus !== "ready") {
+        return {
+          ok: false,
+          message: "Gagal dikirim hanya untuk pesanan berstatus Siap/Dikirim.",
+        };
+      }
+      return { ok: true, nextStatus: "cancelled" };
+    }
+
+    case "confirm_refund": {
+      if (currentStatus !== "cancelled") {
+        return {
+          ok: false,
+          message: "Pengembalian dana hanya untuk pesanan yang dibatalkan.",
         };
       }
       return { ok: true, nextStatus: "cancelled" };
@@ -308,10 +353,16 @@ export async function applyAdminOrderAction(params: {
 }): Promise<ApplyAdminOrderActionResult> {
   const trimmedReason = params.reason?.trim() || null;
 
-  if (params.action === "cancel" && (!trimmedReason || trimmedReason.length < 3)) {
+  const releasesOrder =
+    params.action === "cancel" || params.action === "fail_delivery";
+
+  if (releasesOrder && (!trimmedReason || trimmedReason.length < 3)) {
     return {
       kind: "invalid_transition",
-      message: "Alasan pembatalan wajib diisi (minimal 3 karakter).",
+      message:
+        params.action === "cancel"
+          ? "Alasan pembatalan wajib diisi (minimal 3 karakter)."
+          : "Alasan gagal dikirim wajib diisi (minimal 3 karakter).",
     };
   }
 
@@ -340,6 +391,13 @@ export async function applyAdminOrderAction(params: {
 
       if (!transition.ok) {
         return { kind: "invalid_transition", message: transition.message };
+      }
+
+      if (params.action === "confirm_refund" && primaryPayment?.status !== "paid") {
+        return {
+          kind: "invalid_transition",
+          message: "Tidak ada dana yang perlu dikembalikan untuk pesanan ini.",
+        };
       }
 
       const now = new Date();
@@ -394,11 +452,25 @@ export async function applyAdminOrderAction(params: {
         }
       }
 
-      if (params.action === "cancel") {
+      if (params.action === "confirm_refund" && primaryPayment) {
+        await tx.payments.update({
+          where: { id: primaryPayment.id },
+          data: {
+            status: "refunded",
+            refunded_amount: primaryPayment.amount,
+            refunded_at: now,
+          },
+        });
+      }
+
+      if (releasesOrder) {
         await releaseOnlineOrder(tx, {
           order,
           nextStatus: "cancelled",
-          reason: trimmedReason ?? "",
+          reason:
+            params.action === "fail_delivery"
+              ? `Gagal dikirim: ${trimmedReason}`
+              : (trimmedReason ?? ""),
           actorUserId: params.actorUserId,
           actorType: "admin",
         });
@@ -410,6 +482,8 @@ export async function applyAdminOrderAction(params: {
             to_status: nextStatus,
             actor_id: params.actorUserId,
             actor_type: "admin",
+            note:
+              params.action === "confirm_refund" ? "Dana sudah dikembalikan" : null,
           },
         });
       }

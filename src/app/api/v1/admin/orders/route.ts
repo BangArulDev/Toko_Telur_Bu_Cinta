@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   countNewOnlineOrders,
+  countRefundDueOrders,
   listAdminOnlineOrders,
 } from "@/lib/admin-orders";
 import { withApiAuth } from "@/lib/dal";
@@ -28,11 +29,12 @@ export async function GET(request: Request) {
     const q = (searchParams.get("q") ?? "").trim().slice(0, 100);
 
     await expireOverdueOrdersOnVisit();
-    const [orders, newCount] = await Promise.all([
+    const [orders, newCount, refundDueCount] = await Promise.all([
       listAdminOnlineOrders({ status, q }),
       countNewOnlineOrders(),
+      countRefundDueOrders(),
     ]);
 
-    return NextResponse.json({ orders, newCount });
+    return NextResponse.json({ orders, newCount, refundDueCount });
   });
 }

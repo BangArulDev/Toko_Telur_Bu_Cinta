@@ -13,6 +13,7 @@ import {
   type AdminOrderStatusFilter,
 } from "@/lib/validation/admin-order";
 import { ORDER_STATUS_LABELS as STATUS_LABELS } from "@/lib/order-status";
+import { ORDERS_CHANGED_EVENT } from "./new-order-badge";
 import { useVisiblePolling } from "./use-visible-polling";
 
 const ORDER_REFRESH_MS = 15000;
@@ -33,7 +34,32 @@ const FILTER_OPTIONS: Array<{ value: AdminOrderStatusFilter; label: string }> = 
   { value: "completed", label: "Selesai" },
   { value: "cancelled", label: "Dibatalkan" },
   { value: "expired", label: "Kedaluwarsa" },
+  { value: "refund_due", label: "Dana Perlu Dikembalikan" },
 ];
+
+type ConfirmableAction = "cancel" | "fail_delivery" | "confirm_refund";
+
+const CONFIRMABLE_ACTIONS: Record<
+  ConfirmableAction,
+  { label: string; confirmLabel: string; reasonLabel?: string; example?: string }
+> = {
+  cancel: {
+    label: "Batalkan",
+    confirmLabel: "Konfirmasi Batalkan & Kembalikan Stok",
+    reasonLabel: "Alasan Pembatalan",
+    example: "Contoh: Pembeli membatalkan atau alamat tidak terjangkau",
+  },
+  fail_delivery: {
+    label: "Gagal dikirim",
+    confirmLabel: "Konfirmasi Gagal Dikirim & Kembalikan Stok",
+    reasonLabel: "Alasan Gagal Dikirim",
+    example: "Contoh: Pembeli menolak atau tidak ada di rumah",
+  },
+  confirm_refund: {
+    label: "Dana sudah dikembalikan",
+    confirmLabel: "Ya, uang sudah saya kembalikan",
+  },
+};
 
 function getStatusBadgeClass(status: string): string {
   switch (status) {
@@ -55,12 +81,16 @@ function getStatusBadgeClass(status: string): string {
   }
 }
 
+function isRefundDue(order: AdminOrderDetailDto): boolean {
+  return order.status === "cancelled" && order.paymentStatus === "paid";
+}
+
 function getAvailableActions(order: AdminOrderDetailDto): {
-  nextAction: Exclude<AdminOrderAction, "cancel"> | null;
+  nextAction: AdminOrderAction | null;
   nextLabel: string | null;
-  canCancel: boolean;
+  confirmable: ConfirmableAction | null;
 } {
-  let nextAction: Exclude<AdminOrderAction, "cancel"> | null = null;
+  let nextAction: AdminOrderAction | null = null;
   let nextLabel: string | null = null;
 
   if (order.status === "pending_payment") {
@@ -82,23 +112,30 @@ function getAvailableActions(order: AdminOrderDetailDto): {
     nextLabel = "Selesai";
   }
 
-  const canCancel =
-    order.status === "pending_payment" ||
-    order.status === "paid" ||
-    order.status === "processing";
+  let confirmable: ConfirmableAction | null = null;
+  if (["pending_payment", "paid", "processing"].includes(order.status)) {
+    confirmable = "cancel";
+  } else if (order.status === "ready") {
+    confirmable = "fail_delivery";
+  } else if (isRefundDue(order)) {
+    confirmable = "confirm_refund";
+  }
 
-  return { nextAction, nextLabel, canCancel };
+  return { nextAction, nextLabel, confirmable };
 }
 
 export function AdminOrdersManager({
   initialOrders,
   initialNewCount,
+  initialRefundDueCount,
 }: {
   initialOrders: AdminOrderDetailDto[];
   initialNewCount: number;
+  initialRefundDueCount: number;
 }) {
   const [orders, setOrders] = useState<AdminOrderDetailDto[]>(initialOrders);
   const [newCount, setNewCount] = useState<number>(initialNewCount);
+  const [refundDueCount, setRefundDueCount] = useState(initialRefundDueCount);
   const [statusFilter, setStatusFilter] =
     useState<AdminOrderStatusFilter>("all");
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
@@ -143,6 +180,7 @@ export function AdminOrdersManager({
         const data = (await response.json().catch(() => null)) as {
           orders?: AdminOrderDetailDto[];
           newCount?: number;
+          refundDueCount?: number;
           error?: { message?: string };
         } | null;
         if (controller.signal.aborted) return;
@@ -159,6 +197,9 @@ export function AdminOrdersManager({
         setOrders(data.orders);
         if (typeof data.newCount === "number") {
           setNewCount(data.newCount);
+        }
+        if (typeof data.refundDueCount === "number") {
+          setRefundDueCount(data.refundDueCount);
         }
         setSelectedOrderId((prev) =>
           prev && data.orders?.some((o) => o.id === prev)
@@ -221,7 +262,7 @@ export function AdminOrdersManager({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action,
-            reason: action === "cancel" ? reason : undefined,
+            reason,
           }),
         },
       );
@@ -243,11 +284,15 @@ export function AdminOrdersManager({
       setCancelReason("");
       setNotice({
         kind: "ok",
-        text: `Status pesanan ${data.order.orderNo} berhasil diperbarui menjadi ${
-          STATUS_LABELS[data.order.status] ?? data.order.status
-        }.`,
+        text:
+          action === "confirm_refund"
+            ? `Pengembalian dana pesanan ${data.order.orderNo} sudah dicatat.`
+            : `Status pesanan ${data.order.orderNo} berhasil diperbarui menjadi ${
+                STATUS_LABELS[data.order.status] ?? data.order.status
+              }.`,
       });
       setSelectedOrderId(data.order.id);
+      window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
       await fetchOrders(statusFilter, appliedSearch);
     } catch {
       setNotice({
@@ -279,6 +324,9 @@ export function AdminOrdersManager({
               {opt.label}
               {opt.value === "pending_payment" && newCount > 0
                 ? ` (${newCount})`
+                : ""}
+              {opt.value === "refund_due" && refundDueCount > 0
+                ? ` (${refundDueCount})`
                 : ""}
             </button>
           ))}
@@ -473,8 +521,10 @@ export function AdminOrdersManager({
                 <div>
                   <dt className="text-xs text-muted">Status Pembayaran</dt>
                   <dd className="font-semibold text-ink">
-                    {PAYMENT_STATUS_LABELS[selectedOrder.paymentStatus] ??
-                      selectedOrder.paymentStatus}
+                    {isRefundDue(selectedOrder)
+                      ? "Dana perlu dikembalikan"
+                      : (PAYMENT_STATUS_LABELS[selectedOrder.paymentStatus] ??
+                        selectedOrder.paymentStatus)}
                     {selectedOrder.paidAt
                       ? ` (${formatDateTimeJakarta(selectedOrder.paidAt)})`
                       : ""}
@@ -525,11 +575,17 @@ export function AdminOrdersManager({
                 </div>
               </div>
 
-              {actions && (actions.nextAction || actions.canCancel) ? (
+              {actions && (actions.nextAction || actions.confirmable) ? (
                 <div className="space-y-3 rounded-md border border-line bg-white p-4">
                   <h3 className="text-sm font-bold text-primary">
                     Tindakan Admin
                   </h3>
+                  {isRefundDue(selectedOrder) ? (
+                    <p className="text-sm text-danger">
+                      Pembeli sudah membayar {formatRupiah(selectedOrder.total)}.
+                      Kembalikan uangnya, lalu catat di sini.
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap gap-2.5">
                     {actions.nextAction && actions.nextLabel ? (
                       <button
@@ -547,50 +603,57 @@ export function AdminOrdersManager({
                       </button>
                     ) : null}
 
-                    {actions.canCancel ? (
+                    {actions.confirmable ? (
                       <button
                         type="button"
                         disabled={submittingAction}
                         onClick={() => setCancelMode((prev) => !prev)}
                         className="rounded-md border border-danger-line bg-white px-4 py-2.5 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
                       >
-                        {cancelMode ? "Tutup Pembatalan" : "Batalkan"}
+                        {cancelMode
+                          ? "Tutup"
+                          : CONFIRMABLE_ACTIONS[actions.confirmable].label}
                       </button>
                     ) : null}
                   </div>
 
-                  {cancelMode ? (
+                  {cancelMode && actions.confirmable ? (
                     <div className="space-y-2.5 border-t border-line pt-3">
-                      <label
-                        htmlFor="cancel-reason-input"
-                        className="block text-xs font-semibold text-primary"
-                      >
-                        Alasan Pembatalan <span className="text-danger">*</span>
-                      </label>
-                      <textarea
-                        id="cancel-reason-input"
-                        rows={2}
-                        maxLength={300}
-                        value={cancelReason}
-                        onChange={(event) => setCancelReason(event.target.value)}
-                        placeholder="Contoh: Pembeli membatalkan atau alamat tidak terjangkau"
-                        className="w-full rounded-md border border-edge bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
-                      />
+                      {CONFIRMABLE_ACTIONS[actions.confirmable].reasonLabel ? (
+                        <>
+                          <label
+                            htmlFor="cancel-reason-input"
+                            className="block text-xs font-semibold text-primary"
+                          >
+                            {CONFIRMABLE_ACTIONS[actions.confirmable].reasonLabel}{" "}
+                            <span className="text-danger">*</span>
+                          </label>
+                          <textarea
+                            id="cancel-reason-input"
+                            rows={2}
+                            maxLength={300}
+                            value={cancelReason}
+                            onChange={(event) => setCancelReason(event.target.value)}
+                            placeholder={CONFIRMABLE_ACTIONS[actions.confirmable].example}
+                            className="w-full rounded-md border border-edge bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
+                          />
+                        </>
+                      ) : null}
                       <button
                         type="button"
                         disabled={submittingAction}
                         onClick={() =>
                           void handleOrderAction(
                             selectedOrder.id,
-                            "cancel",
+                            actions.confirmable!,
                             cancelReason,
                           )
                         }
                         className="rounded-md bg-danger px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-danger disabled:opacity-50"
                       >
                         {submittingAction
-                          ? "Membatalkan..."
-                          : "Konfirmasi Batalkan & Kembalikan Stok"}
+                          ? "Memproses..."
+                          : CONFIRMABLE_ACTIONS[actions.confirmable].confirmLabel}
                       </button>
                     </div>
                   ) : null}

@@ -36,10 +36,9 @@ test("urutan penghapusan mengikuti relasi dan tidak memuat tabel yang dilindungi
   assert.deepEqual([...DEMO_RESET_DELETE_ORDER], expected);
 });
 
-test("data seed tetap berisi tujuh produk dengan stok awal 10,00 kg", () => {
-  assert.equal(SEED_PRODUCTS.length, 7);
-  assert.equal(new Set(SEED_PRODUCTS.map((item) => item.name)).size, 7);
-  assert.equal(INITIAL_STOCK_KG, "10.00");
+test("data seed tetap berisi satu produk telur dengan stok awal 70,00 kg", () => {
+  assert.equal(SEED_PRODUCTS.length, 1);
+  assert.equal(INITIAL_STOCK_KG, "70.00");
   for (const item of SEED_PRODUCTS) {
     assert.equal(isSeedProductName(item.name), true);
     assert.equal(isTestProductName(item.name), false);

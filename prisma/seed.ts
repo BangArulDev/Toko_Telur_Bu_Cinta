@@ -72,7 +72,6 @@ async function main() {
           description: item.description,
           price_per_kg: PRICE_PER_KG,
           cost_per_kg: COST_PER_KG,
-          photo_url: PLACEHOLDER_PHOTO_URL,
           is_active: true,
         },
         create: {

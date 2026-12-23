@@ -139,6 +139,7 @@ export async function withApiAuth(
   request: Request,
   allowedRoles: StaffRole[],
   handler: (user: AuthenticatedStaffUser) => Promise<NextResponse>,
+  options?: { refreshSession?: boolean },
 ): Promise<NextResponse> {
   const originError = enforceSameOrigin(request);
   if (originError) return originError;
@@ -149,7 +150,7 @@ export async function withApiAuth(
   const response = await handler(auth.user);
   response.headers.set("Cache-Control", "no-store");
 
-  if (response.ok) {
+  if (response.ok && options?.refreshSession !== false) {
     const refreshedToken = await signSessionToken({
       id: auth.user.id,
       role: auth.user.role,

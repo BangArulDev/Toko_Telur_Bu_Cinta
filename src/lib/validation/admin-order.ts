@@ -7,6 +7,8 @@ export const ADMIN_ORDER_ACTIONS = [
   "ready",
   "complete",
   "cancel",
+  "fail_delivery",
+  "confirm_refund",
 ] as const;
 
 export type AdminOrderAction = (typeof ADMIN_ORDER_ACTIONS)[number];
@@ -20,6 +22,7 @@ export const ADMIN_ORDER_STATUS_FILTERS = [
   "completed",
   "cancelled",
   "expired",
+  "refund_due",
 ] as const;
 
 export type AdminOrderStatusFilter = (typeof ADMIN_ORDER_STATUS_FILTERS)[number];
@@ -39,18 +42,20 @@ export const adminOrderActionSchema = z
       }),
   })
   .superRefine((data, ctx) => {
-    if (data.action === "cancel") {
+    if (data.action === "cancel" || data.action === "fail_delivery") {
+      const label =
+        data.action === "cancel" ? "Alasan pembatalan" : "Alasan gagal dikirim";
       if (!data.reason || data.reason.length < 3) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["reason"],
-          message: "Alasan pembatalan wajib diisi (minimal 3 karakter).",
+          message: `${label} wajib diisi (minimal 3 karakter).`,
         });
       } else if (data.reason.length > 300) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["reason"],
-          message: "Alasan pembatalan maksimal 300 karakter.",
+          message: `${label} maksimal 300 karakter.`,
         });
       }
     }

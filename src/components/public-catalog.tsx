@@ -16,7 +16,7 @@ import { calculatePosTotals } from "@/lib/pos-calc";
 import { useOnlineCart } from "./use-online-cart";
 import { useVisiblePolling } from "./use-visible-polling";
 
-const STOCK_REFRESH_MS = 4000;
+const STOCK_REFRESH_MS = 15000;
 
 export function PublicCatalog({
   initialProducts,

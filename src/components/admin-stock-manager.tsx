@@ -8,14 +8,12 @@ import {
 } from "@/lib/format";
 import type { AdminStockDto, StockMovementDto } from "@/lib/stocks";
 import {
-  adjustmentSchema,
   restockSchema,
   setStockSchema,
 } from "@/lib/validation/stock";
 
 type ModalState =
   | { kind: "restock"; product: AdminStockDto }
-  | { kind: "adjust"; product: AdminStockDto }
   | { kind: "set"; product: AdminStockDto }
   | null;
 
@@ -130,7 +128,7 @@ export function AdminStockManager({
   }, [fetchStocks, searchQuery, lowOnly]);
 
   function openMutationModal(
-    kind: "restock" | "adjust" | "set",
+    kind: "restock" | "set",
     product: AdminStockDto,
   ) {
     setModalState({ kind, product });
@@ -158,16 +156,12 @@ export function AdminStockManager({
     const payload =
       kind === "restock"
         ? { amountKg: amountInput, reason: reasonInput }
-        : kind === "adjust"
-          ? { deltaKg: amountInput, reason: reasonInput }
-          : { targetQtyKg: amountInput, reason: reasonInput };
+        : { targetQtyKg: amountInput, reason: reasonInput };
 
     const parsed =
       kind === "restock"
         ? restockSchema.safeParse(payload)
-        : kind === "adjust"
-          ? adjustmentSchema.safeParse(payload)
-          : setStockSchema.safeParse(payload);
+        : setStockSchema.safeParse(payload);
 
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
@@ -184,10 +178,8 @@ export function AdminStockManager({
 
     setSubmitting(true);
     try {
-      const endpoint =
-        kind === "restock" ? "restock" : kind === "adjust" ? "adjust" : "set";
       const response = await fetch(
-        `/api/v1/stocks/${modalState.product.productId}/${endpoint}`,
+        `/api/v1/stocks/${modalState.product.productId}/${kind}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -295,11 +287,7 @@ export function AdminStockManager({
   }
 
   const amountFieldKey =
-    modalState?.kind === "restock"
-      ? "amountKg"
-      : modalState?.kind === "set"
-        ? "targetQtyKg"
-        : "deltaKg";
+    modalState?.kind === "restock" ? "amountKg" : "targetQtyKg";
 
   return (
     <div className="space-y-5">
@@ -419,13 +407,6 @@ export function AdminStockManager({
                       </button>
                       <button
                         type="button"
-                        onClick={() => openMutationModal("adjust", item)}
-                        className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
-                      >
-                        Koreksi stok
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => openMutationModal("set", item)}
                         className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                       >
@@ -465,9 +446,7 @@ export function AdminStockManager({
           aria-label={
             modalState.kind === "restock"
               ? "Tambah stok"
-              : modalState.kind === "set"
-                ? "Atur stok menjadi"
-                : "Koreksi stok"
+              : "Atur stok menjadi"
           }
         >
           <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-6 shadow-xl">
@@ -476,9 +455,7 @@ export function AdminStockManager({
                 <h2 className="text-lg font-serif font-medium text-primary">
                   {modalState.kind === "restock"
                     ? "Tambah Stok"
-                    : modalState.kind === "set"
-                      ? "Atur Stok Menjadi"
-                      : "Koreksi Stok"}
+                    : "Atur Stok Menjadi"}
                 </h2>
                 <p className="text-xs text-muted">
                   {modalState.product.name} · Stok saat ini:{" "}
@@ -508,9 +485,7 @@ export function AdminStockManager({
                 >
                   {modalState.kind === "restock"
                     ? "Jumlah tambah stok (kg)"
-                    : modalState.kind === "set"
-                      ? "Atur stok menjadi (kg)"
-                      : "Selisih koreksi stok (kg)"}{" "}
+                    : "Atur stok menjadi (kg)"}{" "}
                   <span className="text-red-700">*</span>
                 </label>
                 <input
@@ -521,9 +496,7 @@ export function AdminStockManager({
                   placeholder={
                     modalState.kind === "restock"
                       ? "10,00"
-                      : modalState.kind === "set"
-                        ? modalState.product.qtyKg.replace(".", ",")
-                        : "-1,50"
+                      : modalState.product.qtyKg.replace(".", ",")
                   }
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
@@ -532,9 +505,7 @@ export function AdminStockManager({
                 <p className="mt-1 text-xs text-muted">
                   {modalState.kind === "restock"
                     ? "Gunakan koma untuk desimal, contoh 10,00 atau 1,5."
-                    : modalState.kind === "set"
-                      ? "Isi jumlah stok akhir yang benar (0 atau lebih), contoh 12,50."
-                      : "Boleh negatif untuk pengurangan, contoh -1,50 atau 2,50."}
+                    : "Isi jumlah stok akhir yang benar (0 atau lebih), contoh 12,50. Selisihnya dihitung otomatis."}
                 </p>
                 {fieldErrors[amountFieldKey] ? (
                   <p className="mt-1 text-xs text-red-700">
@@ -557,9 +528,7 @@ export function AdminStockManager({
                   placeholder={
                     modalState.kind === "restock"
                       ? "Mis. Pasokan telur pagi dari peternak"
-                      : modalState.kind === "set"
-                        ? "Mis. Hasil hitung ulang stok di rak"
-                        : "Mis. Telur pecah saat penimbangan"
+                      : "Mis. Hasil hitung ulang atau ada telur pecah"
                   }
                   value={reasonInput}
                   onChange={(e) => setReasonInput(e.target.value)}

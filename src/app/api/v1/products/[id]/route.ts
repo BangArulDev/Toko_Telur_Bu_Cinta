@@ -82,6 +82,9 @@ export async function PUT(request: Request, context: RouteContext) {
     const data = parsed.data;
 
     try {
+      if (data.photoUrl === null) {
+        await prisma.product_photos.deleteMany({ where: { product_id: productId } });
+      }
       const updated = await prisma.products.update({
         where: { id: productId },
         data: {
