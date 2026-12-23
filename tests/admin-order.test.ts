@@ -103,6 +103,20 @@ test("validasi admin pesanan/pengaturan, aturan urutan status, dan RBAC admin-on
     resolveAdminOrderTransition("ready", "cod", "complete").ok,
     true,
   );
+  for (const method of ["cod", "bank_transfer"]) {
+    for (const status of ["pending_payment", "paid", "processing"]) {
+      assert.equal(
+        resolveAdminOrderTransition(status, method, "cancel").ok,
+        true,
+        `pesanan ${method} berstatus ${status} harus bisa dibatalkan`,
+      );
+    }
+    const cancelReady = resolveAdminOrderTransition("ready", method, "cancel");
+    assert.equal(cancelReady.ok, false);
+    if (!cancelReady.ok) {
+      assert.match(cancelReady.message, /Siap\/Dikirim/);
+    }
+  }
   assert.equal(
     resolveAdminOrderTransition("completed", "cod", "cancel").ok,
     false,
@@ -541,6 +555,26 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
       ).kind,
       "ok",
     );
+
+    // Pesanan Siap/Dikirim tidak dapat dibatalkan dan stok tidak berubah
+    const stockBeforeCancelReady = await prisma.stocks.findUniqueOrThrow({
+      where: { product_id: product.id },
+    });
+    const cancelReady = await applyAdminOrderAction({
+      orderId: codRow.id,
+      action: "cancel",
+      reason: "ZZ-TEST coba batal saat siap",
+      actorUserId: adminUser?.id ?? null,
+    });
+    assert.equal(cancelReady.kind, "invalid_transition");
+    const stockAfterCancelReady = await prisma.stocks.findUniqueOrThrow({
+      where: { product_id: product.id },
+    });
+    assert.equal(
+      stockAfterCancelReady.qty_kg.toString(),
+      stockBeforeCancelReady.qty_kg.toString(),
+    );
+
     const codComplete = await applyAdminOrderAction({
       orderId: codRow.id,
       action: "complete",

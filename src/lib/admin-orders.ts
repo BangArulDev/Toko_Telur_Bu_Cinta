@@ -264,11 +264,16 @@ export function resolveAdminOrderTransition(
     }
 
     case "cancel": {
+      if (currentStatus === "ready") {
+        return {
+          ok: false,
+          message: "Pesanan yang sudah Siap/Dikirim tidak dapat dibatalkan.",
+        };
+      }
       if (
         currentStatus !== "pending_payment" &&
         currentStatus !== "paid" &&
-        currentStatus !== "processing" &&
-        currentStatus !== "ready"
+        currentStatus !== "processing"
       ) {
         return {
           ok: false,

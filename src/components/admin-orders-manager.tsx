@@ -91,8 +91,7 @@ function getAvailableActions(order: AdminOrderDetailDto): {
   const canCancel =
     order.status === "pending_payment" ||
     order.status === "paid" ||
-    order.status === "processing" ||
-    order.status === "ready";
+    order.status === "processing";
 
   return { nextAction, nextLabel, canCancel };
 }
