@@ -5,7 +5,7 @@ export function PrintReceiptButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314]"
+      className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-cream transition-colors hover:bg-primary-hover"
     >
       Cetak
     </button>

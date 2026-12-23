@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminForbidden } from "@/components/admin-forbidden";
-import { LogoutButton } from "@/components/logout-button";
 import { PrintReceiptButton } from "@/components/print-receipt-button";
 import { requirePageRole } from "@/lib/dal";
 import {
@@ -45,43 +44,42 @@ async function ReceiptContent({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <nav
         aria-label="Menu struk"
-        className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] px-4 py-3.5 shadow-sm sm:px-5"
+        className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-3.5 sm:px-5"
       >
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/kasir"
-            className="rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Kembali ke Kasir
           </Link>
           <Link
             href="/kasir/riwayat"
-            className="rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Riwayat
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PrintReceiptButton />
-          <LogoutButton />
         </div>
       </nav>
 
-      <article className="mx-auto w-full max-w-md rounded-2xl border border-[#E5D5BE] bg-white p-5 text-[#3B2415] shadow-sm sm:p-7">
+      <article className="mx-auto w-full max-w-md rounded-xl border border-line bg-white p-5 text-ink sm:p-7">
         {hasStoreHeader ? (
-          <header className="border-b border-dashed border-[#D9C3A3] pb-4 text-center">
+          <header className="border-b border-dashed border-edge pb-4 text-center">
             {receipt.store.name ? (
-              <h1 className="text-lg font-bold text-[#4A2E1B]">
+              <h1 className="text-lg font-serif font-medium text-primary">
                 {receipt.store.name}
               </h1>
             ) : null}
             {receipt.store.address ? (
-              <p className="mt-1 text-xs text-[#5C3D26]">
+              <p className="mt-1 text-xs text-soft">
                 {receipt.store.address}
               </p>
             ) : null}
             {receipt.store.phone ? (
-              <p className="mt-0.5 text-xs text-[#5C3D26]">
+              <p className="mt-0.5 text-xs text-soft">
                 Telp: {receipt.store.phone}
               </p>
             ) : null}
@@ -89,25 +87,25 @@ async function ReceiptContent({
         ) : null}
 
         <dl
-          className={`space-y-1.5 border-b border-dashed border-[#D9C3A3] pb-4 text-xs sm:text-sm ${
+          className={`space-y-1.5 border-b border-dashed border-edge pb-4 text-xs sm:text-sm ${
             hasStoreHeader ? "pt-4" : ""
           }`}
         >
           <div className="flex items-start justify-between gap-3">
-            <dt className="text-[#7A5436]">No. Transaksi</dt>
-            <dd className="text-right font-mono font-semibold text-[#3B2415]">
+            <dt className="text-muted">No. Transaksi</dt>
+            <dd className="text-right font-mono font-semibold text-ink">
               {receipt.trxNo}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-3">
-            <dt className="text-[#7A5436]">Tanggal &amp; Jam</dt>
-            <dd className="text-right font-medium text-[#3B2415]">
+            <dt className="text-muted">Tanggal &amp; Jam</dt>
+            <dd className="text-right font-medium text-ink">
               {formatDateTimeJakarta(receipt.soldAt)}
             </dd>
           </div>
           <div className="flex items-start justify-between gap-3">
-            <dt className="text-[#7A5436]">Kasir</dt>
-            <dd className="text-right font-medium text-[#3B2415]">
+            <dt className="text-muted">Kasir</dt>
+            <dd className="text-right font-medium text-ink">
               {receipt.cashierName || "-"}
             </dd>
           </div>
@@ -115,19 +113,19 @@ async function ReceiptContent({
 
         <section
           aria-label="Daftar barang"
-          className="border-b border-dashed border-[#D9C3A3] py-4"
+          className="border-b border-dashed border-edge py-4"
         >
           <ul className="space-y-3">
             {receipt.items.map((item) => (
               <li key={item.id} className="text-sm">
-                <p className="font-semibold text-[#3B2415]">
+                <p className="font-semibold text-ink">
                   {item.productName}
                 </p>
-                <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-[#5C3D26] sm:text-sm">
+                <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-soft sm:text-sm">
                   <span>
                     {formatKgValue(item.qtyKg)} kg x {formatRupiah(item.unitPrice)}
                   </span>
-                  <span className="font-mono font-semibold tabular-nums text-[#3B2415]">
+                  <span className="font-mono font-semibold tabular-nums text-ink">
                     {formatRupiahUpToTwoDecimals(item.lineTotal)}
                   </span>
                 </div>
@@ -139,13 +137,13 @@ async function ReceiptContent({
         <dl className="space-y-2 pt-4 text-sm">
           {receipt.hasRoundingDiff ? (
             <>
-              <div className="flex items-center justify-between gap-3 text-xs text-[#5C3D26] sm:text-sm">
+              <div className="flex items-center justify-between gap-3 text-xs text-soft sm:text-sm">
                 <dt>Subtotal</dt>
                 <dd className="font-mono tabular-nums">
                   {formatRupiahUpToTwoDecimals(receipt.rawItemsSum)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-3 text-xs text-[#5C3D26] sm:text-sm">
+              <div className="flex items-center justify-between gap-3 text-xs text-soft sm:text-sm">
                 <dt>Pembulatan</dt>
                 <dd className="font-mono tabular-nums">
                   {formatSignedRupiahUpToTwoDecimals(receipt.roundingDiff)}
@@ -154,19 +152,19 @@ async function ReceiptContent({
             </>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3 border-t border-dashed border-[#D9C3A3] pt-2 text-base font-bold text-[#4A2E1B]">
+          <div className="flex items-center justify-between gap-3 border-t border-dashed border-edge pt-2 text-base font-bold text-primary">
             <dt>TOTAL</dt>
             <dd className="font-mono tabular-nums">
               {formatRupiah(receipt.total)}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-3 text-sm text-[#3B2415]">
-            <dt className="text-[#5C3D26]">Uang bayar</dt>
+          <div className="flex items-center justify-between gap-3 text-sm text-ink">
+            <dt className="text-soft">Uang bayar</dt>
             <dd className="font-mono font-medium tabular-nums">
               {formatRupiah(receipt.paidAmount)}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-3 text-sm font-semibold text-[#3B2415]">
+          <div className="flex items-center justify-between gap-3 text-sm font-semibold text-ink">
             <dt>Kembalian</dt>
             <dd className="font-mono tabular-nums">
               {formatRupiah(receipt.changeAmount)}
@@ -186,7 +184,7 @@ export default function ReceiptPage({
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-10 text-sm text-[#7A5436]">
+        <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-10 text-sm text-muted">
           Memuat struk transaksi...
         </main>
       }

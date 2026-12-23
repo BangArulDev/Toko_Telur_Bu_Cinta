@@ -45,7 +45,7 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="username"
-          className="block text-sm font-medium text-[#4A2E1B]"
+          className="block text-sm font-medium text-primary"
         >
           Nama pengguna
         </label>
@@ -57,14 +57,14 @@ export function LoginForm() {
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           required
-          className="mt-1.5 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+          className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-primary"
         />
       </div>
 
       <div>
         <label
           htmlFor="password"
-          className="block text-sm font-medium text-[#4A2E1B]"
+          className="block text-sm font-medium text-primary"
         >
           Kata sandi
         </label>
@@ -76,14 +76,14 @@ export function LoginForm() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
-          className="mt-1.5 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+          className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-primary"
         />
       </div>
 
       {errorMessage ? (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
         >
           {errorMessage}
         </p>
@@ -92,7 +92,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-xl bg-[#4A2E1B] px-4 py-2.5 text-sm font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314] disabled:opacity-60"
+        className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-primary-hover disabled:opacity-60"
       >
         {submitting ? "Memproses..." : "Masuk"}
       </button>

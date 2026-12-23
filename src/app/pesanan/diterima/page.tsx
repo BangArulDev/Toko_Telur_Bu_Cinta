@@ -4,7 +4,7 @@ import { PublicOrderReceived } from "@/components/public-order-received";
 
 export default function OrderReceivedPage() {
   return (
-    <div className="flex flex-1 flex-col bg-[#FBF5EC] text-[#3B2415]">
+    <div className="flex flex-1 flex-col bg-cream text-ink">
       <PublicHeader activePage="received" />
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10">

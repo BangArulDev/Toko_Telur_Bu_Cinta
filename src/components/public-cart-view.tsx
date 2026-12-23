@@ -99,7 +99,7 @@ export function PublicCartView() {
 
   if (!ready) {
     return (
-      <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center text-sm text-[#7A5436]">
+      <div className="rounded-xl border border-line bg-paper p-8 text-center text-sm text-muted">
         Memuat keranjang belanja...
       </div>
     );
@@ -107,16 +107,16 @@ export function PublicCartView() {
 
   if (items.length === 0) {
     return (
-      <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-        <h2 className="text-xl font-bold text-[#4A2E1B]">
+      <section className="rounded-xl border border-line bg-paper p-8 text-center">
+        <h2 className="text-xl font-serif font-medium text-primary">
           Keranjang Belanja Kosong
         </h2>
-        <p className="mt-2 text-sm text-[#6B4A31]">
+        <p className="mt-2 text-sm text-muted">
           Silakan pilih telur segar dari katalog kami terlebih dahulu.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-block rounded-xl bg-[#4A2E1B] px-5 py-2.5 text-sm font-semibold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+          className="mt-5 inline-block rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-primary-hover"
         >
           Lihat Katalog
         </Link>
@@ -128,7 +128,7 @@ export function PublicCartView() {
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-start">
       <div className="flex flex-col gap-3 lg:col-span-2">
         {syncState === "loading" ? (
-          <div className="rounded-2xl border border-[#EADBC5] bg-[#FFFDF9] px-4 py-3 text-sm text-[#7A5436]">
+          <div className="rounded-xl border border-line bg-paper px-4 py-3 text-sm text-muted">
             Memeriksa harga dan ketersediaan stok terbaru...
           </div>
         ) : null}
@@ -136,13 +136,13 @@ export function PublicCartView() {
         {syncState === "error" ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             <span>Gagal memeriksa harga dan stok terbaru dari toko.</span>
             <button
               type="button"
               onClick={() => void reloadCatalog()}
-              className="rounded-lg border border-[#D98276] bg-white px-3 py-1 text-xs font-semibold text-[#8F291E] hover:bg-[#FCE6E3]"
+              className="rounded-md border border-danger-line bg-white px-3 py-1 text-xs font-semibold text-danger hover:bg-danger-soft"
             >
               Coba Lagi
             </button>
@@ -152,7 +152,7 @@ export function PublicCartView() {
         {priceUpdatedNotice ? (
           <div
             role="status"
-            className="rounded-2xl border border-[#D6C29F] bg-[#FFF9ED] px-4 py-3 text-sm text-[#5C3D26]"
+            className="rounded-xl border border-edge bg-tint px-4 py-3 text-sm text-soft"
           >
             Harga produk di keranjang telah diperbarui mengikuti harga terbaru
             dari toko.
@@ -162,13 +162,13 @@ export function PublicCartView() {
         {errorMessage ? (
           <div
             role="alert"
-            className="rounded-2xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             {errorMessage}
           </div>
         ) : null}
 
-        <div className="rounded-2xl border border-[#EADBC5] bg-[#FFFDF9] px-4 py-3 text-xs text-[#6B4A31]">
+        <div className="rounded-xl border border-line bg-paper px-4 py-3 text-xs text-muted">
           Minimal pembelian {minLabel} kg dengan kelipatan {stepLabel} kg (maksimal{" "}
           {maxLineLabel} kg per barang dan {maxOrderLabel} kg per pesanan).
         </div>
@@ -190,10 +190,10 @@ export function PublicCartView() {
             return (
               <li
                 key={item.productId}
-                className={`flex flex-col gap-3 rounded-2xl border p-4 shadow-sm ${
+                className={`flex flex-col gap-3 rounded-xl border p-4 ${
                   hasAvailabilityIssue
-                    ? "border-[#D98276] bg-[#FFF7F6]"
-                    : "border-[#E5D5BE] bg-[#FFFDF9]"
+                    ? "border-danger-line bg-danger-soft"
+                    : "border-line bg-paper"
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -211,16 +211,16 @@ export function PublicCartView() {
                         }
                         img.src = "/products/telur-placeholder.svg";
                       }}
-                      className="h-16 w-16 shrink-0 rounded-xl border border-[#E5D5BE] object-cover"
+                      className="h-16 w-16 shrink-0 rounded-md border border-line object-cover"
                     />
                     <div>
-                      <h2 className="text-base font-bold text-[#4A2E1B]">
+                      <h2 className="text-lg font-serif font-medium text-primary">
                         {item.name}
                       </h2>
-                      <p className="text-sm text-[#6B4A31]">
+                      <p className="text-sm text-muted">
                         {formatRupiah(item.pricePerKg)} / kg
                       </p>
-                      <p className="mt-1 text-sm font-semibold text-[#4A2E1B] tabular-nums">
+                      <p className="mt-1 text-sm font-semibold text-primary tabular-nums">
                         Subtotal: {formatRupiahUpToTwoDecimals(lineTotal)}
                       </p>
                     </div>
@@ -239,14 +239,14 @@ export function PublicCartView() {
                             MIN_ONLINE_QTY_KG,
                           )
                         }
-                        className="h-10 rounded-xl border border-[#CBB18D] bg-white px-3 text-sm font-bold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="h-10 rounded-md border border-edge bg-white px-3 text-sm font-bold text-primary transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         -{stepLabel}
                       </button>
 
                       <div
-                        className={`flex items-center rounded-xl border bg-white px-2 ${
-                          isDraftInvalid ? "border-[#9E2A2B]" : "border-[#CBB18D]"
+                        className={`flex items-center rounded-md border bg-white px-2 ${
+                          isDraftInvalid ? "border-danger" : "border-edge"
                         }`}
                       >
                         <input
@@ -276,9 +276,9 @@ export function PublicCartView() {
                               );
                             }
                           }}
-                          className="h-10 w-16 bg-transparent text-center text-sm font-semibold text-[#3B2415] tabular-nums focus:outline-none disabled:opacity-50"
+                          className="h-10 w-16 bg-transparent text-center text-sm font-semibold text-ink tabular-nums focus:outline-none disabled:opacity-50"
                         />
-                        <span className="text-xs text-[#7A5436]">kg</span>
+                        <span className="text-xs text-muted">kg</span>
                       </div>
 
                       <button
@@ -296,7 +296,7 @@ export function PublicCartView() {
                               .plus(ONLINE_QTY_STEP_KG)
                               .greaterThan(availability.availableQtyKg))
                         }
-                        className="h-10 rounded-xl border border-[#CBB18D] bg-white px-3 text-sm font-bold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="h-10 rounded-md border border-edge bg-white px-3 text-sm font-bold text-primary transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         +{stepLabel}
                       </button>
@@ -305,7 +305,7 @@ export function PublicCartView() {
                     <button
                       type="button"
                       onClick={() => handleRemove(item.productId)}
-                      className="rounded-xl border border-[#E5B8B2] bg-white px-3 py-2 text-xs font-semibold text-[#9E2A2B] transition-colors hover:bg-[#FDF1EF]"
+                      className="rounded-md border border-danger-line bg-white px-3 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger-soft"
                     >
                       Hapus
                     </button>
@@ -313,7 +313,7 @@ export function PublicCartView() {
                 </div>
 
                 {hasAvailabilityIssue && availability.message ? (
-                  <p className="text-xs font-semibold text-[#9E2A2B]">
+                  <p className="text-xs font-semibold text-danger">
                     {availability.message}
                   </p>
                 ) : null}
@@ -323,32 +323,32 @@ export function PublicCartView() {
         </ul>
       </div>
 
-      <aside className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-[#4A2E1B]">Ringkasan Belanja</h2>
+      <aside className="rounded-xl border border-line bg-paper p-5">
+        <h2 className="text-lg font-serif font-medium text-primary">Ringkasan Belanja</h2>
         <dl className="mt-4 space-y-2.5 text-sm">
-          <div className="flex items-center justify-between gap-3 text-[#5C3D26]">
+          <div className="flex items-center justify-between gap-3 text-soft">
             <dt>Total berat</dt>
             <dd className="font-semibold tabular-nums">
               {formatKgValue(totals.totalQtyKg)} kg
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-3 text-[#5C3D26]">
+          <div className="flex items-center justify-between gap-3 text-soft">
             <dt>Ongkos kirim (Purwodadi)</dt>
-            <dd className="font-semibold text-[#285A24]">Gratis (Rp0)</dd>
+            <dd className="font-semibold text-success">Gratis (Rp0)</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[#E5D5BE] pt-3 text-base font-bold text-[#4A2E1B]">
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 text-base font-bold text-primary">
             <dt>Total Bayar</dt>
             <dd className="tabular-nums">{formatRupiah(totals.total)}</dd>
           </div>
         </dl>
 
         {hasInvalidDraft ? (
-          <p className="mt-3 text-xs font-medium text-[#9E2A2B]">
+          <p className="mt-3 text-xs font-medium text-danger">
             Perbaiki jumlah barang yang belum valid sebelum melanjutkan ke
             checkout.
           </p>
         ) : hasItemIssues && syncState === "ready" ? (
-          <p className="mt-3 text-xs font-medium text-[#9E2A2B]">
+          <p className="mt-3 text-xs font-medium text-danger">
             Perbaiki atau hapus barang yang stoknya kurang/tidak tersedia
             sebelum checkout.
           </p>
@@ -359,21 +359,21 @@ export function PublicCartView() {
             <button
               type="button"
               disabled
-              className="w-full cursor-not-allowed rounded-xl bg-[#CBB18D] px-4 py-3 text-center text-sm font-bold text-[#FFFDF9] opacity-75"
+              className="w-full cursor-not-allowed rounded-md bg-primary px-4 py-3 text-center text-sm font-bold text-paper opacity-45"
             >
               Lanjut ke Checkout
             </button>
           ) : (
             <Link
               href="/checkout"
-              className="w-full rounded-xl bg-[#4A2E1B] px-4 py-3 text-center text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+              className="w-full rounded-md bg-primary px-4 py-3 text-center text-sm font-bold text-paper transition-colors hover:bg-primary-hover"
             >
               Lanjut ke Checkout
             </Link>
           )}
           <Link
             href="/"
-            className="w-full rounded-xl border border-[#CBB18D] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="w-full rounded-md border border-edge bg-white px-4 py-2.5 text-center text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Tambah Produk Lain
           </Link>

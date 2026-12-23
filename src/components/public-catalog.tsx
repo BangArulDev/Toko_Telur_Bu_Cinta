@@ -61,10 +61,10 @@ export function PublicCatalog({
       {notice ? (
         <div
           role="status"
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
             notice.kind === "error"
-              ? "border-[#D98276] bg-[#FDF1EF] text-[#8F291E]"
-              : "border-[#B9D8B4] bg-[#F2F9F0] text-[#285A24]"
+              ? "border-danger-line bg-danger-soft text-danger"
+              : "border-success-line bg-success-soft text-success"
           }`}
         >
           <span>{notice.text}</span>
@@ -80,11 +80,11 @@ export function PublicCatalog({
       ) : null}
 
       {initialProducts.length === 0 ? (
-        <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-          <h2 className="text-lg font-bold text-[#4A2E1B]">
+        <section className="rounded-xl border border-line bg-paper p-8 text-center">
+          <h2 className="text-lg font-serif font-medium text-primary">
             Produk belum tersedia
           </h2>
-          <p className="mt-2 text-sm text-[#6B4A31]">
+          <p className="mt-2 text-sm text-muted">
             Silakan kembali beberapa saat lagi untuk melihat daftar telur terbaru.
           </p>
         </section>
@@ -102,10 +102,10 @@ export function PublicCatalog({
             return (
               <article
                 key={product.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm"
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-line bg-paper"
               >
                 <div>
-                  <div className="relative overflow-hidden rounded-xl border border-[#E5D5BE] bg-[#FBF5EC]">
+                  <div className="relative bg-cream">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={photoSrc}
@@ -119,41 +119,41 @@ export function PublicCatalog({
                         }
                         img.src = "/products/telur-placeholder.svg";
                       }}
-                      className="h-44 w-full object-cover"
+                      className="aspect-[1.5] w-full object-cover"
                     />
                     {isOutOfStock ? (
-                      <span className="absolute top-2.5 right-2.5 rounded-full bg-[#9E2A2B] px-3 py-1 text-xs font-bold text-white shadow-sm">
+                      <span className="absolute top-2.5 right-2.5 rounded-full bg-danger px-3 py-1 text-xs font-bold text-white">
                         Habis
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="mt-3.5">
+                  <div className="px-5 pt-5">
                     {product.category ? (
-                      <p className="text-xs font-medium text-[#7A5436]">
+                      <p className="text-xs font-medium text-muted">
                         {product.category}
                       </p>
                     ) : null}
-                    <h2 className="mt-0.5 text-lg font-bold text-[#4A2E1B]">
+                    <h2 className="mt-1 text-xl font-serif font-medium text-primary">
                       {product.name}
                     </h2>
                     {product.description ? (
-                      <p className="mt-1 text-sm text-[#6B4A31]">
+                      <p className="mt-1 text-sm text-muted">
                         {product.description}
                       </p>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-[#F0E3D1] pt-3.5">
+                <div className="mx-5 mt-4 border-t border-line pt-3.5 pb-5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-lg font-bold text-[#4A2E1B] tabular-nums">
+                    <p className="text-lg font-bold text-primary tabular-nums">
                       {formatRupiah(product.pricePerKg)}
-                      <span className="text-xs font-normal text-[#7A5436]"> / kg</span>
+                      <span className="text-xs font-normal text-muted"> / kg</span>
                     </p>
                     <p
                       className={`text-xs font-semibold ${
-                        isOutOfStock ? "text-[#9E2A2B]" : "text-[#5C3D26]"
+                        isOutOfStock ? "text-danger" : "text-soft"
                       }`}
                     >
                       {isOutOfStock
@@ -163,7 +163,7 @@ export function PublicCatalog({
                   </div>
 
                   {inCartQty ? (
-                    <p className="mt-2 text-xs font-medium text-[#285A24]">
+                    <p className="mt-2 text-xs font-medium text-success">
                       Di keranjang: {formatKgValue(inCartQty)} kg
                     </p>
                   ) : null}
@@ -172,10 +172,10 @@ export function PublicCatalog({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => handleAdd(product)}
-                    className={`mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${
+                    className={`mt-3 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
                       isOutOfStock
-                        ? "cursor-not-allowed border border-[#E5D5BE] bg-[#F3ECE2] text-[#9B8573]"
-                        : "bg-[#4A2E1B] text-[#FFFDF9] hover:bg-[#3A2314] active:bg-[#2F1B0F]"
+                        ? "cursor-not-allowed border border-line bg-tint text-faint"
+                        : "bg-primary text-paper hover:bg-primary-hover active:bg-primary-hover"
                     }`}
                   >
                     {isOutOfStock ? "Habis" : `+ Tambah (${minLabel} kg)`}
@@ -190,10 +190,10 @@ export function PublicCatalog({
       {ready && cartItems.length > 0 ? (
         <aside
           aria-label="Ringkasan keranjang"
-          className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CBB18D] bg-[#4A2E1B] px-4 py-3 text-[#FFFDF9] shadow-lg"
+          className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-primary px-4 py-3 text-paper shadow-lg"
         >
           <div>
-            <p className="text-xs text-[#F5E6CC]">
+            <p className="text-xs text-sage">
               {cartItems.length} jenis barang • {formatKgValue(cartTotals.totalQtyKg)} kg
             </p>
             <p className="text-base font-bold tabular-nums">
@@ -202,7 +202,7 @@ export function PublicCatalog({
           </div>
           <Link
             href="/keranjang"
-            className="rounded-xl bg-[#F5E6CC] px-4 py-2.5 text-sm font-bold text-[#4A2E1B] transition-colors hover:bg-[#FFFDF9]"
+            className="rounded-md bg-sage px-4 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-paper"
           >
             Buka Keranjang
           </Link>

@@ -213,11 +213,19 @@ test("proxy mengarahkan pengunjung tanpa sesi ke /login dan memperbarui cookie s
 });
 
 test("halaman publik tidak memuat tautan ke login, kasir, atau admin", () => {
-  const homeSource = readFileSync(
-    path.join(process.cwd(), "src", "app", "page.tsx"),
-    "utf8",
-  );
-  assert.doesNotMatch(homeSource, /\/login|\/kasir|\/admin/);
+  const publicFiles = [
+    "app/page.tsx",
+    "app/keranjang/page.tsx",
+    "app/checkout/page.tsx",
+    "app/pesanan/diterima/page.tsx",
+    "components/brand.tsx",
+    "components/public-header.tsx",
+    "components/public-footer.tsx",
+  ];
+  for (const file of publicFiles) {
+    const source = readFileSync(path.join(process.cwd(), "src", file), "utf8");
+    assert.doesNotMatch(source, /["'`]\/(login|kasir|admin)/, file);
+  }
 });
 
 test("verifikasi header Origin mengizinkan same-origin/kosong dan menolak lintas origin dengan 403", async () => {

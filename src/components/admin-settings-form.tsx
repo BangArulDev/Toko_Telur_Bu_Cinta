@@ -102,15 +102,15 @@ export function AdminSettingsForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-sm"
+      className="flex flex-col gap-6 rounded-xl border border-line bg-paper p-6"
     >
       {notice ? (
         <div
           role={notice.kind === "error" ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-md border px-4 py-3 text-sm ${
             notice.kind === "error"
-              ? "border-[#D98276] bg-[#FDF1EF] text-[#8F291E]"
-              : "border-[#B9D8B4] bg-[#EAF5E8] text-[#285A24]"
+              ? "border-danger-line bg-danger-soft text-danger"
+              : "border-success-line bg-success-soft text-success"
           }`}
         >
           {notice.text}
@@ -118,13 +118,13 @@ export function AdminSettingsForm({
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-[#4A2E1B]">Profil Toko</h2>
+        <h2 className="text-lg font-serif font-medium text-primary">Profil Toko</h2>
         <div>
           <label
             htmlFor="storeName"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
-            Nama Toko <span className="text-[#9E2A2B]">*</span>
+            Nama Toko <span className="text-danger">*</span>
           </label>
           <input
             id="storeName"
@@ -132,10 +132,10 @@ export function AdminSettingsForm({
             required
             value={storeName}
             onChange={(event) => setStoreName(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
           />
           {fieldErrors.storeName ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.storeName}
             </p>
           ) : null}
@@ -144,7 +144,7 @@ export function AdminSettingsForm({
         <div>
           <label
             htmlFor="storeAddress"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
             Alamat Toko
           </label>
@@ -153,10 +153,10 @@ export function AdminSettingsForm({
             rows={2}
             value={storeAddress}
             onChange={(event) => setStoreAddress(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
           />
           {fieldErrors.storeAddress ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.storeAddress}
             </p>
           ) : null}
@@ -165,7 +165,7 @@ export function AdminSettingsForm({
         <div>
           <label
             htmlFor="storePhone"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
             Telepon Toko
           </label>
@@ -174,56 +174,56 @@ export function AdminSettingsForm({
             type="text"
             value={storePhone}
             onChange={(event) => setStorePhone(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
           />
           {fieldErrors.storePhone ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.storePhone}
             </p>
           ) : null}
         </div>
       </section>
 
-      <fieldset className="space-y-3 border-t border-[#E5D5BE] pt-5">
-        <legend className="contents text-lg font-bold text-[#4A2E1B]">
+      <fieldset className="space-y-3 border-t border-line pt-5">
+        <legend className="contents font-serif text-lg font-medium text-primary">
           Metode Pembayaran
         </legend>
-        <p className="text-sm text-[#6B4A31]">
+        <p className="text-sm text-muted">
           Metode yang dimatikan tidak tampil saat pembeli memesan. Pesanan yang
           sudah masuk tidak berubah.
         </p>
-        <label className="flex items-center gap-3 text-sm font-semibold text-[#4A2E1B]">
+        <label className="flex items-center gap-3 text-sm font-semibold text-primary">
           <input
             type="checkbox"
             checked={codEnabled}
             onChange={(event) => setCodEnabled(event.target.checked)}
-            className="h-4 w-4 accent-[#4A2E1B]"
+            className="h-4 w-4 accent-primary"
           />
           COD (Bayar di Tempat)
         </label>
-        <label className="flex items-center gap-3 text-sm font-semibold text-[#4A2E1B]">
+        <label className="flex items-center gap-3 text-sm font-semibold text-primary">
           <input
             type="checkbox"
             checked={bankTransferEnabled}
             onChange={(event) => setBankTransferEnabled(event.target.checked)}
-            className="h-4 w-4 accent-[#4A2E1B]"
+            className="h-4 w-4 accent-primary"
           />
           Transfer Bank (rekening di bawah wajib lengkap)
         </label>
         {fieldErrors.paymentMethods ? (
-          <p className="text-xs text-[#9E2A2B]">{fieldErrors.paymentMethods}</p>
+          <p className="text-xs text-danger">{fieldErrors.paymentMethods}</p>
         ) : null}
       </fieldset>
 
-      <section className="space-y-4 border-t border-[#E5D5BE] pt-5">
-        <h2 className="text-lg font-bold text-[#4A2E1B]">
+      <section className="space-y-4 border-t border-line pt-5">
+        <h2 className="text-lg font-serif font-medium text-primary">
           Rekening Transfer Bank
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label
               htmlFor="bankName"
-              className="block text-sm font-semibold text-[#4A2E1B]"
+              className="block text-sm font-semibold text-primary"
             >
               Nama Bank
             </label>
@@ -233,10 +233,10 @@ export function AdminSettingsForm({
               placeholder="Contoh: BRI"
               value={bankName}
               onChange={(event) => setBankName(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+              className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
             />
             {fieldErrors.bankName ? (
-              <p className="mt-1 text-xs text-[#9E2A2B]">
+              <p className="mt-1 text-xs text-danger">
                 {fieldErrors.bankName}
               </p>
             ) : null}
@@ -245,7 +245,7 @@ export function AdminSettingsForm({
           <div>
             <label
               htmlFor="bankAccountNo"
-              className="block text-sm font-semibold text-[#4A2E1B]"
+              className="block text-sm font-semibold text-primary"
             >
               Nomor Rekening
             </label>
@@ -255,10 +255,10 @@ export function AdminSettingsForm({
               placeholder="Contoh: 0123-01-000123-50-1"
               value={bankAccountNo}
               onChange={(event) => setBankAccountNo(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+              className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
             />
             {fieldErrors.bankAccountNo ? (
-              <p className="mt-1 text-xs text-[#9E2A2B]">
+              <p className="mt-1 text-xs text-danger">
                 {fieldErrors.bankAccountNo}
               </p>
             ) : null}
@@ -267,7 +267,7 @@ export function AdminSettingsForm({
           <div>
             <label
               htmlFor="bankAccountName"
-              className="block text-sm font-semibold text-[#4A2E1B]"
+              className="block text-sm font-semibold text-primary"
             >
               Nama Pemilik Rekening
             </label>
@@ -277,10 +277,10 @@ export function AdminSettingsForm({
               placeholder="Contoh: Bu Cinta"
               value={bankAccountName}
               onChange={(event) => setBankAccountName(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+              className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
             />
             {fieldErrors.bankAccountName ? (
-              <p className="mt-1 text-xs text-[#9E2A2B]">
+              <p className="mt-1 text-xs text-danger">
                 {fieldErrors.bankAccountName}
               </p>
             ) : null}
@@ -288,14 +288,14 @@ export function AdminSettingsForm({
         </div>
       </section>
 
-      <section className="space-y-3 border-t border-[#E5D5BE] pt-5">
-        <h2 className="text-lg font-bold text-[#4A2E1B]">Stok Sedikit</h2>
+      <section className="space-y-3 border-t border-line pt-5">
+        <h2 className="text-lg font-serif font-medium text-primary">Stok Sedikit</h2>
         <div className="max-w-xs">
           <label
             htmlFor="lowStockThresholdKg"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
-            Ambang Stok Sedikit (kg) <span className="text-[#9E2A2B]">*</span>
+            Ambang Stok Sedikit (kg) <span className="text-danger">*</span>
           </label>
           <input
             id="lowStockThresholdKg"
@@ -304,21 +304,21 @@ export function AdminSettingsForm({
             required
             value={lowStockThresholdKg}
             onChange={(event) => setLowStockThresholdKg(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
           />
           {fieldErrors.lowStockThresholdKg ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.lowStockThresholdKg}
             </p>
           ) : null}
         </div>
       </section>
 
-      <div className="flex justify-end border-t border-[#E5D5BE] pt-4">
+      <div className="flex justify-end border-t border-line pt-4">
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-xl bg-[#4A2E1B] px-6 py-2.5 text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314] disabled:opacity-60"
+          className="rounded-md bg-primary px-6 py-2.5 text-sm font-bold text-paper transition-colors hover:bg-primary-hover disabled:opacity-60"
         >
           {submitting ? "Menyimpan..." : "Simpan Pengaturan"}
         </button>

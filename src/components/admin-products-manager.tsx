@@ -351,7 +351,7 @@ export function AdminProductsManager({
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper p-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <input
             type="search"
@@ -359,7 +359,7 @@ export function AdminProductsManager({
             placeholder="Cari nama atau kategori produk..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="min-w-[220px] flex-1 rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+            className="min-w-[220px] flex-1 rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
           />
           <select
             aria-label="Filter status produk"
@@ -367,7 +367,7 @@ export function AdminProductsManager({
             onChange={(event) =>
               setStatusFilter(event.target.value as StatusFilter)
             }
-            className="rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+            className="rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
           >
             <option value="all">Semua status</option>
             <option value="active">Aktif</option>
@@ -377,7 +377,7 @@ export function AdminProductsManager({
         <button
           type="button"
           onClick={openCreateModal}
-          className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314]"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-cream transition-colors hover:bg-primary-hover"
         >
           Tambah produk
         </button>
@@ -386,7 +386,7 @@ export function AdminProductsManager({
       {notice ? (
         <div
           role="status"
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-center justify-between rounded-md border px-4 py-3 text-sm ${
             notice.type === "ok"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : "border-red-200 bg-red-50 text-red-800"
@@ -403,21 +403,21 @@ export function AdminProductsManager({
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#EFE3D0] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-[#4A2E1B]">
+      <section className="overflow-hidden rounded-xl border border-line bg-paper">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <h2 className="text-lg font-serif font-medium text-primary">
             Daftar Produk ({products.length})
           </h2>
           {loadingList ? (
-            <span className="text-xs text-[#7A5436]">Memuat...</span>
+            <span className="text-xs text-muted">Memuat...</span>
           ) : null}
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-[#EFE3D0] bg-[#FAF2E6] text-xs font-semibold uppercase tracking-wide text-[#6B4A31]">
+            <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
               <tr>
-                <th className="px-5 py-3">Produk</th>
+                <th className="min-w-52 px-5 py-3">Produk</th>
                 <th className="px-4 py-3">Harga Jual / kg</th>
                 <th className="px-4 py-3">Harga Pokok / kg</th>
                 <th className="px-4 py-3">Stok</th>
@@ -425,9 +425,9 @@ export function AdminProductsManager({
                 <th className="px-5 py-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1E6D6]">
+            <tbody className="divide-y divide-line">
               {products.map((product) => (
-                <tr key={product.id} className="hover:bg-[#FDF8F0]">
+                <tr key={product.id} className="hover:bg-tint">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       {product.photoUrl ? (
@@ -441,26 +441,26 @@ export function AdminProductsManager({
                             img.dataset.fallbackApplied = "1";
                             img.src = "/products/telur-placeholder.svg";
                           }}
-                          className="h-10 w-10 rounded-lg border border-[#E5D5BE] object-cover"
+                          className="h-10 w-10 rounded-md border border-line object-cover"
                         />
                       ) : (
                         <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#4A2E1B]"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary"
                           aria-hidden="true"
                         >
                           <svg viewBox="0 0 64 64" className="h-6 w-6">
                             <path
                               d="M32 10C21.5 10 14 26 14 38.5C14 49 22 55 32 55C42 55 50 49 50 38.5C50 26 42.5 10 32 10Z"
-                              fill="#F5E6CC"
+                              fill="#EAD4AB"
                             />
                           </svg>
                         </span>
                       )}
                       <div>
-                        <p className="font-semibold text-[#3B2415]">
+                        <p className="font-semibold text-ink">
                           {product.name}
                         </p>
-                        <p className="text-xs text-[#7A5436]">
+                        <p className="text-xs text-muted">
                           {[product.category, product.description]
                             .filter(Boolean)
                             .join(" · ") || "Tanpa keterangan"}
@@ -468,7 +468,7 @@ export function AdminProductsManager({
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 font-medium text-[#3B2415]">
+                  <td className="px-4 py-3.5 font-medium text-ink">
                     {quickPriceEdit?.productId === product.id ? (
                       <div className="space-y-1">
                         <input
@@ -483,7 +483,7 @@ export function AdminProductsManager({
                               pricePerKg: e.target.value,
                             })
                           }
-                          className="w-28 rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                          className="w-28 rounded-md border border-edge bg-white px-2.5 py-1 text-sm text-ink outline-none focus:border-primary"
                         />
                         {quickPriceError ? (
                           <p className="max-w-[220px] text-xs font-normal text-red-700">
@@ -495,7 +495,7 @@ export function AdminProductsManager({
                       formatRupiah(product.pricePerKg)
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-[#5C3D26]">
+                  <td className="px-4 py-3.5 text-soft">
                     {quickPriceEdit?.productId === product.id ? (
                       <input
                         type="text"
@@ -509,13 +509,13 @@ export function AdminProductsManager({
                             costPerKg: e.target.value,
                           })
                         }
-                        className="w-28 rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                        className="w-28 rounded-md border border-edge bg-white px-2.5 py-1 text-sm text-ink outline-none focus:border-primary"
                       />
                     ) : (
                       formatRupiah(product.costPerKg)
                     )}
                   </td>
-                  <td className="px-4 py-3.5 font-medium text-[#3B2415]">
+                  <td className="px-4 py-3.5 font-medium text-ink">
                     <div className="flex flex-wrap items-center gap-2">
                       <span>{formatKg(product.qtyKg)}</span>
                       {isLowStock(product, globalThresholdKg) ? (
@@ -544,7 +544,7 @@ export function AdminProductsManager({
                             type="button"
                             disabled={quickPriceBusy}
                             onClick={() => void saveQuickPriceEdit(product)}
-                            className="rounded-lg bg-[#4A2E1B] px-3 py-1.5 text-xs font-semibold text-[#FBF5EC] hover:bg-[#3A2314] disabled:opacity-60"
+                            className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-cream hover:bg-primary-hover disabled:opacity-60"
                           >
                             {quickPriceBusy ? "Menyimpan..." : "Simpan"}
                           </button>
@@ -552,7 +552,7 @@ export function AdminProductsManager({
                             type="button"
                             disabled={quickPriceBusy}
                             onClick={cancelQuickPriceEdit}
-                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                            className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                           >
                             Batal
                           </button>
@@ -562,14 +562,14 @@ export function AdminProductsManager({
                           <button
                             type="button"
                             onClick={() => startQuickPriceEdit(product)}
-                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                            className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                           >
                             Ubah harga
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(product)}
-                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                            className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                           >
                             Ubah
                           </button>
@@ -579,7 +579,7 @@ export function AdminProductsManager({
                             onClick={() =>
                               setConfirmAction({ kind: "deactivate", product })
                             }
-                            className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B4A31] hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                            className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-muted hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             Nonaktifkan
                           </button>
@@ -589,7 +589,7 @@ export function AdminProductsManager({
                               onClick={() =>
                                 setConfirmAction({ kind: "delete", product })
                               }
-                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                              className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
                             >
                               Hapus
                             </button>
@@ -604,7 +604,7 @@ export function AdminProductsManager({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-5 py-8 text-center text-sm text-[#7A5436]"
+                    className="px-5 py-8 text-center text-sm text-muted"
                   >
                     Tidak ada produk yang cocok dengan pencarian atau filter.
                   </td>
@@ -624,9 +624,9 @@ export function AdminProductsManager({
             editorMode.kind === "create" ? "Tambah produk" : "Ubah produk"
           }
         >
-          <div className="w-full max-w-lg rounded-3xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#EFE3D0] pb-3">
-              <h2 className="text-lg font-bold text-[#4A2E1B]">
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-paper p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h2 className="text-lg font-serif font-medium text-primary">
                 {editorMode.kind === "create"
                   ? "Tambah Produk Baru"
                   : `Ubah Produk: ${editorMode.product.name}`}
@@ -634,7 +634,7 @@ export function AdminProductsManager({
               <button
                 type="button"
                 onClick={closeEditor}
-                className="rounded-lg px-2 py-1 text-lg text-[#7A5436] hover:bg-[#F3E6D3]"
+                className="rounded-md px-2 py-1 text-lg text-muted hover:bg-sage"
                 aria-label="Tutup"
               >
                 ×
@@ -645,7 +645,7 @@ export function AdminProductsManager({
               <div>
                 <label
                   htmlFor="product-name"
-                  className="block text-sm font-medium text-[#4A2E1B]"
+                  className="block text-sm font-medium text-primary"
                 >
                   Nama produk <span className="text-red-700">*</span>
                 </label>
@@ -657,7 +657,7 @@ export function AdminProductsManager({
                   onChange={(e) =>
                     setFormValues({ ...formValues, name: e.target.value })
                   }
-                  className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                  className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                 />
                 {fieldErrors.name ? (
                   <p className="mt-1 text-xs text-red-700">{fieldErrors.name}</p>
@@ -668,7 +668,7 @@ export function AdminProductsManager({
                 <div>
                   <label
                     htmlFor="product-price"
-                    className="block text-sm font-medium text-[#4A2E1B]"
+                    className="block text-sm font-medium text-primary"
                   >
                     Harga jual per kg (Rp) <span className="text-red-700">*</span>
                   </label>
@@ -682,7 +682,7 @@ export function AdminProductsManager({
                     onChange={(e) =>
                       setFormValues({ ...formValues, pricePerKg: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                   />
                   {fieldErrors.pricePerKg ? (
                     <p className="mt-1 text-xs text-red-700">
@@ -694,7 +694,7 @@ export function AdminProductsManager({
                 <div>
                   <label
                     htmlFor="product-cost"
-                    className="block text-sm font-medium text-[#4A2E1B]"
+                    className="block text-sm font-medium text-primary"
                   >
                     Harga pokok per kg (Rp) <span className="text-red-700">*</span>
                   </label>
@@ -708,7 +708,7 @@ export function AdminProductsManager({
                     onChange={(e) =>
                       setFormValues({ ...formValues, costPerKg: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                   />
                   {fieldErrors.costPerKg ? (
                     <p className="mt-1 text-xs text-red-700">
@@ -722,7 +722,7 @@ export function AdminProductsManager({
                 <div>
                   <label
                     htmlFor="product-stock"
-                    className="block text-sm font-medium text-[#4A2E1B]"
+                    className="block text-sm font-medium text-primary"
                   >
                     Stok awal (kg) <span className="text-red-700">*</span>
                   </label>
@@ -739,7 +739,7 @@ export function AdminProductsManager({
                         initialStockKg: e.target.value,
                       })
                     }
-                    className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                   />
                   {fieldErrors.initialStockKg ? (
                     <p className="mt-1 text-xs text-red-700">
@@ -756,11 +756,11 @@ export function AdminProductsManager({
                     onChange={(e) =>
                       setFormValues({ ...formValues, isActive: e.target.checked })
                     }
-                    className="h-4 w-4 accent-[#4A2E1B]"
+                    className="h-4 w-4 accent-primary"
                   />
                   <label
                     htmlFor="product-active"
-                    className="text-sm text-[#4A2E1B]"
+                    className="text-sm text-primary"
                   >
                     Produk aktif tampil di toko dan kasir
                   </label>
@@ -771,7 +771,7 @@ export function AdminProductsManager({
                 <div>
                   <label
                     htmlFor="product-category"
-                    className="block text-sm font-medium text-[#4A2E1B]"
+                    className="block text-sm font-medium text-primary"
                   >
                     Kategori (opsional)
                   </label>
@@ -783,7 +783,7 @@ export function AdminProductsManager({
                     onChange={(e) =>
                       setFormValues({ ...formValues, category: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                   />
                   {fieldErrors.category ? (
                     <p className="mt-1 text-xs text-red-700">
@@ -795,7 +795,7 @@ export function AdminProductsManager({
                 <div>
                   <label
                     htmlFor="product-photo"
-                    className="block text-sm font-medium text-[#4A2E1B]"
+                    className="block text-sm font-medium text-primary"
                   >
                     Foto utama (opsional)
                   </label>
@@ -808,9 +808,9 @@ export function AdminProductsManager({
                     onChange={(e) =>
                       setFormValues({ ...formValues, photoUrl: e.target.value })
                     }
-                    className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                   />
-                  <p className="mt-1 text-xs text-[#7A5436]">
+                  <p className="mt-1 text-xs text-muted">
                     Isi dengan jalur foto di folder public, mis. /products/telur-1kg.jpg
                   </p>
                   {fieldErrors.photoUrl ? (
@@ -824,7 +824,7 @@ export function AdminProductsManager({
               <div>
                 <label
                   htmlFor="product-description"
-                  className="block text-sm font-medium text-[#4A2E1B]"
+                  className="block text-sm font-medium text-primary"
                 >
                   Deskripsi (opsional)
                 </label>
@@ -836,7 +836,7 @@ export function AdminProductsManager({
                   onChange={(e) =>
                     setFormValues({ ...formValues, description: e.target.value })
                   }
-                  className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                  className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                 />
                 {fieldErrors.description ? (
                   <p className="mt-1 text-xs text-red-700">
@@ -848,7 +848,7 @@ export function AdminProductsManager({
               {formError ? (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800"
+                  className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800"
                 >
                   {formError}
                 </p>
@@ -859,14 +859,14 @@ export function AdminProductsManager({
                   type="button"
                   onClick={closeEditor}
                   disabled={submitting}
-                  className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                  className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-sage"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FBF5EC] hover:bg-[#3A2314] disabled:opacity-60"
+                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-cream hover:bg-primary-hover disabled:opacity-60"
                 >
                   {submitting ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -883,13 +883,13 @@ export function AdminProductsManager({
           aria-modal="true"
           aria-label="Konfirmasi tindakan produk"
         >
-          <div className="w-full max-w-md rounded-3xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-[#4A2E1B]">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-6 shadow-xl">
+            <h2 className="text-lg font-serif font-medium text-primary">
               {confirmAction.kind === "deactivate"
                 ? "Nonaktifkan produk?"
                 : "Hapus produk?"}
             </h2>
-            <p className="mt-2 text-sm text-[#5C3D26]">
+            <p className="mt-2 text-sm text-soft">
               {confirmAction.kind === "deactivate"
                 ? `Produk "${confirmAction.product.name}" akan disembunyikan dari kasir dan toko, tetapi riwayat tetap tersimpan.`
                 : `Produk "${confirmAction.product.name}" belum memiliki riwayat transaksi atau pergerakan stok dan akan dihapus permanen. Lanjutkan?`}
@@ -899,7 +899,7 @@ export function AdminProductsManager({
                 type="button"
                 disabled={actionBusy}
                 onClick={() => setConfirmAction(null)}
-                className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-sage"
               >
                 Batal
               </button>
@@ -907,10 +907,10 @@ export function AdminProductsManager({
                 type="button"
                 disabled={actionBusy}
                 onClick={handleConfirmAction}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+                className={`rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
                   confirmAction.kind === "delete"
                     ? "bg-red-700 hover:bg-red-800"
-                    : "bg-[#4A2E1B] hover:bg-[#3A2314]"
+                    : "bg-primary hover:bg-primary-hover"
                 }`}
               >
                 {actionBusy
