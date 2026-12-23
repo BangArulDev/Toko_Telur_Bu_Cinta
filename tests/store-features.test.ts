@@ -276,6 +276,81 @@ describe("fitur lanjutan (database)", () => {
     assert.equal(await stockOf(product.id), "3.75");
   });
 
+  test("pembeli bisa membatalkan pesanan yang sudah dibayar dan melihat status dananya", async () => {
+    const { applyAdminOrderAction } = await import("../src/lib/admin-orders");
+    const { POST: cancel } = await import("../src/app/api/v1/orders/cancel/route");
+    const { POST: track } = await import("../src/app/api/v1/orders/track/route");
+    const admin = await createUser("admin", "sandi-admin-uji");
+    const product = await createProduct();
+    const paid = await createdOrder(product.id, "bank_transfer");
+    const act = async (action: "mark_paid" | "confirm_refund") => {
+      const result = await applyAdminOrderAction({
+        orderId: BigInt(paid.id),
+        action,
+        actorUserId: admin.id,
+      });
+      assert.equal(result.kind, "ok");
+    };
+    await act("mark_paid");
+
+    const body = { orderNo: paid.orderNo, phone: PHONE };
+    const read = async () =>
+      (await (await track(post("/api/v1/orders/track", body))).json()).order;
+    const before = await read();
+    assert.equal(before.canCancel, true);
+    assert.equal(before.refund, null);
+
+    const response = await cancel(post("/api/v1/orders/cancel", body));
+    assert.equal(response.status, 200);
+    const cancelled = (await response.json()).order;
+    assert.equal(cancelled.status, "cancelled");
+    assert.equal(cancelled.refund, "due");
+    assert.equal(cancelled.canCancel, false);
+    assert.equal(await stockOf(product.id), "5.00");
+
+    await act("confirm_refund");
+    assert.equal((await read()).refund, "done");
+  });
+
+  test("satu nomor telepon maksimal 5 pesanan per jam", async () => {
+    const prisma = await db();
+    const product = await createProduct("20.00");
+    const numbers: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      const created = await createdOrder(product.id);
+      numbers.push(created.orderNo);
+      // Bukan lagi menunggu, supaya yang diuji batas per jam, bukan batas 3 pesanan
+      await prisma.online_orders.update({
+        where: { order_no: created.orderNo },
+        data: { status: "completed" },
+      });
+    }
+    assert.equal((await order(product.id)).kind, "too_many_recent");
+    assert.equal(await stockOf(product.id), "13.75");
+
+    await prisma.online_orders.update({
+      where: { order_no: numbers[0] },
+      data: { created_at: new Date(Date.now() - 61 * 60 * 1000) },
+    });
+    assert.equal((await order(product.id)).kind, "ok");
+  });
+
+  test("percobaan login lebih dari 10 kali per menit dari satu IP ditolak", async () => {
+    const { POST } = await import("../src/app/api/v1/auth/login/route");
+    const ip = randomUUID();
+    const attempt = async (from: string) => {
+      const request = post("/api/v1/auth/login", {
+        username: `zz-test-${randomUUID()}`,
+        password: "salah-sekali",
+      });
+      request.headers.set("x-forwarded-for", from);
+      return (await POST(request)).status;
+    };
+    for (let i = 0; i < 10; i += 1) assert.equal(await attempt(ip), 401);
+    assert.equal(await attempt(ip), 429);
+    assert.equal(await attempt(randomUUID()), 401);
+  });
+
   test("kiriman ulang pesanan yang sama, termasuk serentak, hanya membuat satu pesanan", async () => {
     const prisma = await db();
     const product = await createProduct();

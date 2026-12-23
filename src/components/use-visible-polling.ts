@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+/** Perubahan stok harus tampil paling lama 5 detik (SRS NFR-P-06). */
+export const STOCK_REFRESH_MS = 4000;
 const IDLE_LIMIT_MS = 5 * 60 * 1000;
 
 /**

@@ -6,6 +6,7 @@ export const MAX_ONLINE_LINE_QTY_KG = "20.00";
 export const MAX_ONLINE_ORDER_QTY_KG = "50.00";
 export const MAX_ONLINE_CART_ITEMS = 50;
 export const MAX_PENDING_ORDERS_PER_PHONE = 3;
+export const MAX_ORDERS_PER_PHONE_PER_HOUR = 5;
 
 export const ONLINE_CART_STORAGE_KEY = "toko_bu_cinta_cart_v1";
 export const LAST_ONLINE_ORDER_STORAGE_KEY = "toko_bu_cinta_last_order_v1";

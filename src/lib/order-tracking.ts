@@ -24,6 +24,11 @@ export const trackOrderSchema = z.object({
 
 export type TrackOrderInput = z.infer<typeof trackOrderSchema>;
 
+/** Pembeli boleh membatalkan selama pesanan belum diproses (SRS FR-PSN-05). */
+function isCancellableByCustomer(status: string): boolean {
+  return status === "pending_payment" || status === "paid";
+}
+
 export type TrackedOrderDto = {
   orderNo: string;
   status: string;
@@ -33,6 +38,8 @@ export type TrackedOrderDto = {
   createdAt: string;
   cancelReason: string | null;
   canCancel: boolean;
+  /** Terisi bila pesanan yang sudah dibayar dibatalkan. */
+  refund: "due" | "done" | null;
   items: Array<{ id: string; productName: string; qtyKg: string; lineTotal: string }>;
   history: Array<{ id: string; status: string; createdAt: string }>;
   /** Hanya untuk transfer yang belum dibayar. */
@@ -53,7 +60,7 @@ export async function trackOnlineOrder(
       transactions: {
         select: {
           total: true,
-          payments: { select: { method: true }, orderBy: { id: "asc" }, take: 1 },
+          payments: { select: { method: true, status: true }, orderBy: { id: "asc" }, take: 1 },
           transaction_items: {
             select: { id: true, product_name: true, qty_kg: true, line_total: true },
             orderBy: { id: "asc" },
@@ -68,7 +75,8 @@ export async function trackOnlineOrder(
   });
   if (!row) return null;
 
-  const paymentMethod = row.transactions.payments[0]?.method ?? "cod";
+  const payment = row.transactions.payments[0];
+  const paymentMethod = payment?.method ?? "cod";
   const awaitingPayment = row.status === "pending_payment";
   const bankAccount =
     awaitingPayment && paymentMethod === "bank_transfer"
@@ -88,7 +96,13 @@ export async function trackOnlineOrder(
     payBefore: row.pay_before.toISOString(),
     createdAt: row.created_at.toISOString(),
     cancelReason: row.cancel_reason,
-    canCancel: awaitingPayment,
+    canCancel: isCancellableByCustomer(row.status),
+    refund:
+      payment?.status === "refunded"
+        ? "done"
+        : row.status === "cancelled" && payment?.status === "paid"
+          ? "due"
+          : null,
     items: row.transactions.transaction_items.map((item) => ({
       id: item.id.toString(),
       productName: item.product_name,
@@ -127,7 +141,7 @@ export async function cancelOrderByCustomer(
         where: { id: locked[0].id },
         include: RELEASABLE_ORDER_INCLUDE,
       });
-      if (order.status !== "pending_payment") {
+      if (!isCancellableByCustomer(order.status)) {
         return {
           kind: "not_allowed",
           message:

@@ -138,7 +138,7 @@ export function PublicOrderTracker() {
           <h2 className="mt-1 font-serif text-2xl font-medium text-primary">
             {statusLabel(order.status, order.paymentMethod)}
           </h2>
-          {order.canCancel ? (
+          {order.status === "pending_payment" ? (
             <p className="mt-1 text-soft">
               Batas waktu {order.paymentMethod === "cod" ? "konfirmasi" : "bayar"}:{" "}
               {formatDateTimeJakarta(order.payBefore)}
@@ -146,6 +146,13 @@ export function PublicOrderTracker() {
           ) : null}
           {order.cancelReason ? (
             <p className="mt-1 text-soft">Alasan: {order.cancelReason}</p>
+          ) : null}
+          {order.refund ? (
+            <p className="mt-3 rounded-md border border-line bg-cream p-3.5 font-semibold text-ink">
+              {order.refund === "due"
+                ? `Pembayaran ${formatRupiah(order.total)} akan dikembalikan oleh toko. Silakan hubungi toko untuk memberi tahu rekening Anda.`
+                : `Pembayaran ${formatRupiah(order.total)} sudah dikembalikan oleh toko.`}
+            </p>
           ) : null}
 
           {order.bankAccount ? (
@@ -199,9 +206,11 @@ export function PublicOrderTracker() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="w-full font-semibold text-danger">
                     Batalkan pesanan ini? Pembatalan tidak bisa diurungkan.
-                    {order.paymentMethod === "bank_transfer"
-                      ? " Jika sudah transfer, jangan batalkan dan hubungi toko."
-                      : ""}
+                    {order.status === "paid"
+                      ? " Pembayaran Anda akan dikembalikan oleh toko."
+                      : order.paymentMethod === "bank_transfer"
+                        ? " Jika sudah transfer, jangan batalkan dan hubungi toko."
+                        : ""}
                   </p>
                   <button
                     type="button"
