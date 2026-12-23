@@ -8,7 +8,6 @@ import { canAccessRoute } from "../src/lib/auth";
 import { formatDateTimeJakarta, formatSignedKg } from "../src/lib/format";
 import {
   adjustmentSchema,
-  DEFAULT_SET_STOCK_REASON,
   restockSchema,
   setStockSchema,
 } from "../src/lib/validation/stock";
@@ -42,6 +41,8 @@ test("validasi Zod tambah stok dan koreksi stok menerima desimal koma dan menola
     assert.equal(r.success, false, "restok alasan kosong harus ditolak");
     const a = adjustmentSchema.safeParse({ deltaKg: "-1,00", reason: emptyReason });
     assert.equal(a.success, false, "koreksi alasan kosong harus ditolak");
+    const s = setStockSchema.safeParse({ targetQtyKg: "5,00", reason: emptyReason });
+    assert.equal(s.success, false, "atur stok alasan kosong harus ditolak");
   }
 
   for (const badRestock of ["", "0", "0,00", "-2,00", "abc", "1.000", "1,234"]) {
@@ -54,11 +55,22 @@ test("validasi Zod tambah stok dan koreksi stok menerima desimal koma dan menola
     assert.equal(a.success, false, `koreksi "${badAdjust}" harus ditolak`);
   }
 
-  const okSetZero = setStockSchema.safeParse({ targetQtyKg: "0", reason: "" });
+  for (const missingReason of [{}, { reason: null }]) {
+    const s = setStockSchema.safeParse({ targetQtyKg: "5,00", ...missingReason });
+    assert.equal(s.success, false, "atur stok tanpa alasan harus ditolak");
+    if (!s.success) {
+      assert.equal(s.error.issues[0]?.message, "Alasan wajib diisi.");
+    }
+  }
+
+  const okSetZero = setStockSchema.safeParse({
+    targetQtyKg: "0",
+    reason: "Stok habis",
+  });
   assert.equal(okSetZero.success, true);
   if (okSetZero.success) {
     assert.equal(okSetZero.data.targetQtyKg, "0.00");
-    assert.equal(okSetZero.data.reason, DEFAULT_SET_STOCK_REASON);
+    assert.equal(okSetZero.data.reason, "Stok habis");
   }
 
   const okSetDecimal = setStockSchema.safeParse({
@@ -72,7 +84,7 @@ test("validasi Zod tambah stok dan koreksi stok menerima desimal koma dan menola
   }
 
   for (const badTarget of ["", "-1,00", "abc", "1.000", "1,234"]) {
-    const s = setStockSchema.safeParse({ targetQtyKg: badTarget, reason: "" });
+    const s = setStockSchema.safeParse({ targetQtyKg: badTarget, reason: "Uji" });
     assert.equal(s.success, false, `atur stok "${badTarget}" harus ditolak`);
   }
 });
@@ -489,7 +501,7 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
     assert.equal(dbProduct.is_active, false);
   });
 
-  test("Atur stok menjadi menghasilkan stok eksak, mengisi alasan otomatis jika kosong, dan menolak selisih nol", async () => {
+  test("Atur stok menjadi menghasilkan stok eksak, mencatat alasan, dan menolak selisih nol", async () => {
     const { prisma } = await import("../src/lib/db");
     const { setStockToTarget } = await import("../src/lib/stocks");
 
@@ -498,11 +510,11 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
       qtyKg: "10.00",
     });
 
-    // Turunkan ke 6,75 kg tanpa mengisi alasan -> alasan otomatis "Penyesuaian stok"
+    // Turunkan ke 6,75 kg
     const downRes = await setStockToTarget({
       productId: product.id,
       targetQtyKg: "6.75",
-      reason: "",
+      reason: "ZZ-TEST Telur pecah",
       actorUserId: null,
     });
     assert.equal(downRes.kind, "ok");
@@ -513,7 +525,7 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
       assert.equal(downRes.movement.refType, "manual_adjustment");
       assert.equal(downRes.movement.deltaKg, "-3.25");
       assert.equal(downRes.movement.qtyAfterKg, "6.75");
-      assert.equal(downRes.movement.reason, DEFAULT_SET_STOCK_REASON);
+      assert.equal(downRes.movement.reason, "ZZ-TEST Telur pecah");
     }
 
     // Naikkan ke 12,25 kg dengan alasan khusus
@@ -544,7 +556,7 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
     const zeroStockRes = await setStockToTarget({
       productId: product.id,
       targetQtyKg: "0.00",
-      reason: null,
+      reason: "ZZ-TEST Stok habis",
       actorUserId: null,
     });
     assert.equal(zeroStockRes.kind, "ok");
@@ -552,7 +564,7 @@ describe("integrasi DB Neon: restok, koreksi, konkurensi, dan canDelete (data ZZ
       createdMovementIds.push(BigInt(zeroStockRes.movement.id));
       assert.equal(zeroStockRes.item.qtyKg, "0.00");
       assert.equal(zeroStockRes.movement.deltaKg, "-12.25");
-      assert.equal(zeroStockRes.movement.reason, DEFAULT_SET_STOCK_REASON);
+      assert.equal(zeroStockRes.movement.reason, "ZZ-TEST Stok habis");
     }
 
     const stockRow = await prisma.stocks.findUniqueOrThrow({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { type AdminOrderDetailDto } from "@/lib/admin-orders";
 import {
   formatDateTimeJakarta,
@@ -91,8 +91,7 @@ function getAvailableActions(order: AdminOrderDetailDto): {
   const canCancel =
     order.status === "pending_payment" ||
     order.status === "paid" ||
-    order.status === "processing" ||
-    order.status === "ready";
+    order.status === "processing";
 
   return { nextAction, nextLabel, canCancel };
 }
@@ -111,6 +110,9 @@ export function AdminOrdersManager({
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
     initialOrders[0]?.id ?? null,
   );
+  const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const listAbortRef = useRef<AbortController | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(false);
   const [cancelMode, setCancelMode] = useState(false);
@@ -126,20 +128,26 @@ export function AdminOrdersManager({
   }, [orders, selectedOrderId]);
 
   const fetchOrders = useCallback(
-    async (nextFilter: AdminOrderStatusFilter) => {
+    async (nextFilter: AdminOrderStatusFilter, nextSearch: string) => {
+      listAbortRef.current?.abort();
+      const controller = new AbortController();
+      listAbortRef.current = controller;
       setLoadingList(true);
       try {
-        const query =
-          nextFilter === "all" ? "" : `?status=${encodeURIComponent(nextFilter)}`;
-        const response = await fetch(`/api/v1/admin/orders${query}`, {
+        const params = new URLSearchParams();
+        if (nextFilter !== "all") params.set("status", nextFilter);
+        if (nextSearch) params.set("q", nextSearch);
+        const response = await fetch(`/api/v1/admin/orders?${params}`, {
           method: "GET",
           cache: "no-store",
+          signal: controller.signal,
         });
         const data = (await response.json().catch(() => null)) as {
           orders?: AdminOrderDetailDto[];
           newCount?: number;
           error?: { message?: string };
         } | null;
+        if (controller.signal.aborted) return;
 
         if (!response.ok || !data?.orders) {
           setNotice({
@@ -159,12 +167,15 @@ export function AdminOrdersManager({
             : (data.orders?.[0]?.id ?? null),
         );
       } catch {
+        if (controller.signal.aborted) return;
         setNotice({
           kind: "error",
           text: "Tidak dapat terhubung ke server untuk memuat pesanan.",
         });
       } finally {
-        setLoadingList(false);
+        if (listAbortRef.current === controller) {
+          setLoadingList(false);
+        }
       }
     },
     [],
@@ -175,7 +186,17 @@ export function AdminOrdersManager({
     setCancelMode(false);
     setCancelReason("");
     setNotice(null);
-    await fetchOrders(nextFilter);
+    await fetchOrders(nextFilter, appliedSearch);
+  }
+
+  async function handleSearch(nextSearch: string) {
+    const trimmed = nextSearch.trim();
+    setSearchInput(trimmed);
+    setAppliedSearch(trimmed);
+    setCancelMode(false);
+    setCancelReason("");
+    setNotice(null);
+    await fetchOrders(statusFilter, trimmed);
   }
 
   async function handleOrderAction(
@@ -222,7 +243,7 @@ export function AdminOrdersManager({
         }.`,
       });
       setSelectedOrderId(data.order.id);
-      await fetchOrders(statusFilter);
+      await fetchOrders(statusFilter, appliedSearch);
     } catch {
       setNotice({
         kind: "error",
@@ -261,11 +282,45 @@ export function AdminOrdersManager({
         <button
           type="button"
           disabled={loadingList}
-          onClick={() => void fetchOrders(statusFilter)}
+          onClick={() => void fetchOrders(statusFilter, appliedSearch)}
           className="rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2 text-xs font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3] disabled:opacity-50 sm:text-sm"
         >
           {loadingList ? "Memuat..." : "Muat Ulang"}
         </button>
+
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSearch(searchInput);
+          }}
+          className="flex w-full flex-wrap items-center gap-2"
+        >
+          <input
+            type="search"
+            aria-label="Cari nomor pesanan atau nama pelanggan"
+            placeholder="Cari nomor pesanan atau nama pelanggan"
+            maxLength={100}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            className="min-w-0 flex-1 basis-full rounded-xl border border-[#CBB18D] sm:basis-0 bg-white px-3.5 py-2 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+          >
+            Cari
+          </button>
+          {appliedSearch ? (
+            <button
+              type="button"
+              onClick={() => void handleSearch("")}
+              className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            >
+              Hapus Pencarian
+            </button>
+          ) : null}
+        </form>
       </section>
 
       {notice ? (
@@ -284,10 +339,14 @@ export function AdminOrdersManager({
       {orders.length === 0 ? (
         <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
           <h2 className="text-lg font-bold text-[#4A2E1B]">
-            Belum ada pesanan pada filter ini
+            {appliedSearch
+              ? "Pesanan tidak ditemukan"
+              : "Belum ada pesanan pada filter ini"}
           </h2>
           <p className="mt-1.5 text-sm text-[#6B4A31]">
-            Pesanan online yang masuk dari pelanggan akan tampil di sini.
+            {appliedSearch
+              ? `Tidak ada pesanan yang cocok dengan "${appliedSearch}" pada filter ini.`
+              : "Pesanan online yang masuk dari pelanggan akan tampil di sini."}
           </p>
         </section>
       ) : (

@@ -9,7 +9,6 @@ import {
 import type { AdminStockDto, StockMovementDto } from "@/lib/stocks";
 import {
   adjustmentSchema,
-  DEFAULT_SET_STOCK_REASON,
   restockSchema,
   setStockSchema,
 } from "@/lib/validation/stock";
@@ -549,13 +548,7 @@ export function AdminStockManager({
                   htmlFor="stock-reason"
                   className="block text-sm font-medium text-[#4A2E1B]"
                 >
-                  {modalState.kind === "set" ? (
-                    "Alasan (opsional)"
-                  ) : (
-                    <>
-                      Alasan <span className="text-red-700">*</span>
-                    </>
-                  )}
+                  Alasan <span className="text-red-700">*</span>
                 </label>
                 <textarea
                   id="stock-reason"
@@ -565,7 +558,7 @@ export function AdminStockManager({
                     modalState.kind === "restock"
                       ? "Mis. Pasokan telur pagi dari peternak"
                       : modalState.kind === "set"
-                        ? `Kosongkan untuk mengisi otomatis: "${DEFAULT_SET_STOCK_REASON}"`
+                        ? "Mis. Hasil hitung ulang stok di rak"
                         : "Mis. Telur pecah saat penimbangan"
                   }
                   value={reasonInput}

@@ -12,6 +12,8 @@ export type AdminProductDto = {
   photoUrl: string | null;
   isActive: boolean;
   qtyKg: string;
+  /** Ambang khusus produk; null berarti memakai ambang bawaan toko. */
+  thresholdKg: string | null;
   hasTransactions: boolean;
   canDelete: boolean;
   createdAt: string;
@@ -19,7 +21,7 @@ export type AdminProductDto = {
 };
 
 export const ADMIN_PRODUCT_INCLUDE = {
-  stocks: { select: { qty_kg: true } },
+  stocks: { select: { qty_kg: true, threshold_kg: true } },
   _count: { select: { transaction_items: true } },
   stock_movements: {
     select: { id: true, type: true, ref_type: true, reason: true },
@@ -49,6 +51,9 @@ export function toAdminProductDto(row: ProductWithRelations): AdminProductDto {
     photoUrl: row.photo_url,
     isActive: row.is_active,
     qtyKg: qtyDecimal.toFixed(2),
+    thresholdKg: row.stocks?.threshold_kg
+      ? new Decimal(row.stocks.threshold_kg.toString()).toFixed(2)
+      : null,
     hasTransactions: txCount > 0,
     canDelete: canHardDeleteProduct({
       txCount,

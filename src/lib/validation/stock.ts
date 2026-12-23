@@ -36,8 +36,6 @@ export function parseSignedKgDecimal(
   return dec.toFixed(2);
 }
 
-export const DEFAULT_SET_STOCK_REASON = "Penyesuaian stok";
-
 export function parseTargetKgDecimal(value: unknown): string | null {
   const text = normalizeText(value).replace(",", ".");
   if (!text || !/^\d+(?:\.\d{1,2})?$/.test(text)) {
@@ -94,17 +92,7 @@ export const setStockSchema = z.object({
       message:
         "Stok target (kg) wajib diisi angka 0 atau lebih, gunakan koma untuk desimal, tanpa titik ribuan, contoh 10 atau 1,5.",
     }),
-  reason: z
-    .union([z.string(), z.null(), z.undefined()])
-    .optional()
-    .transform((val) => {
-      if (typeof val !== "string") return DEFAULT_SET_STOCK_REASON;
-      const trimmed = val.trim();
-      return trimmed.length > 0 ? trimmed : DEFAULT_SET_STOCK_REASON;
-    })
-    .refine((val) => val.length <= 255, {
-      message: "Alasan maksimal 255 karakter.",
-    }),
+  reason: reasonField,
 });
 
 export type RestockInput = z.infer<typeof restockSchema>;

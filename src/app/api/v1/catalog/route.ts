@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
-import { listPublicCatalogForCart } from "@/lib/orders";
+import {
+  getAvailablePaymentMethods,
+  listPublicCatalogForCart,
+} from "@/lib/orders";
 
 export async function GET() {
-  const products = await listPublicCatalogForCart();
+  const [products, paymentMethods] = await Promise.all([
+    listPublicCatalogForCart(),
+    getAvailablePaymentMethods(),
+  ]);
   return NextResponse.json(
-    { products },
+    { products, paymentMethods },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

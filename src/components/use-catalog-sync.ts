@@ -8,6 +8,7 @@ import {
   type CatalogSyncProduct,
   syncCartWithServerCatalog,
 } from "@/lib/online-cart-client";
+import type { PaymentMethod } from "@/lib/payment-methods";
 
 export type CartItemAvailability =
   | { kind: "ok"; availableQtyKg: string; message: null }
@@ -19,6 +20,7 @@ export function useCatalogSync(items: OnlineCartItem[], cartReady: boolean) {
   const [catalogProducts, setCatalogProducts] = useState<CatalogSyncProduct[] | null>(
     null,
   );
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [syncState, setSyncState] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -37,8 +39,12 @@ export function useCatalogSync(items: OnlineCartItem[], cartReady: boolean) {
       }
       const data = (await response.json()) as {
         products?: CatalogSyncProduct[];
+        paymentMethods?: PaymentMethod[];
       };
-      if (!Array.isArray(data.products)) {
+      if (
+        !Array.isArray(data.products) ||
+        !Array.isArray(data.paymentMethods)
+      ) {
         setSyncState("error");
         return;
       }
@@ -48,6 +54,7 @@ export function useCatalogSync(items: OnlineCartItem[], cartReady: boolean) {
         setPriceUpdatedNotice(true);
       }
       setCatalogProducts(data.products);
+      setPaymentMethods(data.paymentMethods);
       setSyncState("ready");
     } catch {
       setSyncState("error");
@@ -129,6 +136,7 @@ export function useCatalogSync(items: OnlineCartItem[], cartReady: boolean) {
 
   return {
     syncState: effectiveSyncState,
+    paymentMethods,
     priceUpdatedNotice,
     availabilityByProductId,
     hasItemIssues,

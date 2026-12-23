@@ -12,19 +12,36 @@ import {
   clearCartStorage,
   saveLastOrderReceipt,
 } from "@/lib/online-cart-client";
+import type { PaymentMethod } from "@/lib/payment-methods";
 import { calculatePosTotals } from "@/lib/pos-calc";
 import { createOrderSchema } from "@/lib/validation/order";
 import { formatZodFieldErrors } from "@/lib/validation/stock";
 import { useCatalogSync } from "./use-catalog-sync";
 import { useOnlineCart } from "./use-online-cart";
 
-type PaymentMethod = "cod" | "bank_transfer";
+const PAYMENT_OPTIONS: {
+  value: PaymentMethod;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "cod",
+    label: "COD (Bayar di Tempat)",
+    description: "Bayar tunai saat telur diterima.",
+  },
+  {
+    value: "bank_transfer",
+    label: "Transfer Bank",
+    description: "Nomor rekening tampil setelah pesanan dibuat.",
+  },
+];
 
 export function PublicCheckoutForm() {
   const router = useRouter();
   const { items, ready } = useOnlineCart();
   const {
     syncState,
+    paymentMethods,
     priceUpdatedNotice,
     availabilityByProductId,
     hasItemIssues,
@@ -35,12 +52,22 @@ export function PublicCheckoutForm() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [shipAddress, setShipAddress] = useState("");
   const [customerNote, setCustomerNote] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("cod");
   const [website, setWebsite] = useState("");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Jika pilihan pembeli sedang dinonaktifkan toko, pakai metode yang masih tersedia
+  const paymentMethod = paymentMethods.includes(selectedMethod)
+    ? selectedMethod
+    : paymentMethods[0];
+  const canSubmit =
+    !submitting &&
+    syncState === "ready" &&
+    !hasItemIssues &&
+    paymentMethod !== undefined;
 
   const totals = useMemo(() => {
     return calculatePosTotals(
@@ -53,7 +80,7 @@ export function PublicCheckoutForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || syncState !== "ready" || hasItemIssues) return;
+    if (!canSubmit) return;
 
     setFieldErrors({});
     setFormError(null);
@@ -95,7 +122,11 @@ export function PublicCheckoutForm() {
       const data = (await response.json().catch(() => null)) as
         | {
             order?: Parameters<typeof saveLastOrderReceipt>[0];
-            error?: { message?: string; fieldErrors?: Record<string, string> };
+            error?: {
+              code?: string;
+              message?: string;
+              fieldErrors?: Record<string, string>;
+            };
           }
         | null;
 
@@ -105,6 +136,9 @@ export function PublicCheckoutForm() {
           data?.error?.message ??
             "Pesanan gagal dikirim. Silakan periksa kembali data Anda atau coba lagi.",
         );
+        if (data?.error?.code === "PAYMENT_METHOD_UNAVAILABLE") {
+          void reloadCatalog();
+        }
         return;
       }
 
@@ -349,56 +383,44 @@ export function PublicCheckoutForm() {
           <legend className="text-sm font-semibold text-[#4A2E1B]">
             Metode Pembayaran <span className="text-[#9E2A2B]">*</span>
           </legend>
+          {syncState === "ready" && paymentMethods.length === 0 ? (
+            <p
+              role="alert"
+              className="mt-2 rounded-xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            >
+              Belum ada metode pembayaran yang tersedia. Silakan hubungi toko.
+            </p>
+          ) : null}
           <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
-                paymentMethod === "cod"
-                  ? "border-[#4A2E1B] bg-[#FBF5EC]"
-                  : "border-[#E5D5BE] bg-white hover:bg-[#FDF8F1]"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="cod"
-                checked={paymentMethod === "cod"}
-                onChange={() => setPaymentMethod("cod")}
-                className="mt-1 accent-[#4A2E1B]"
-              />
-              <div>
-                <p className="text-sm font-bold text-[#4A2E1B]">
-                  COD (Bayar di Tempat)
-                </p>
-                <p className="mt-0.5 text-xs text-[#6B4A31]">
-                  Bayar tunai saat telur diterima.
-                </p>
-              </div>
-            </label>
-
-            <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
-                paymentMethod === "bank_transfer"
-                  ? "border-[#4A2E1B] bg-[#FBF5EC]"
-                  : "border-[#E5D5BE] bg-white hover:bg-[#FDF8F1]"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                value="bank_transfer"
-                checked={paymentMethod === "bank_transfer"}
-                onChange={() => setPaymentMethod("bank_transfer")}
-                className="mt-1 accent-[#4A2E1B]"
-              />
-              <div>
-                <p className="text-sm font-bold text-[#4A2E1B]">
-                  Transfer Bank
-                </p>
-                <p className="mt-0.5 text-xs text-[#6B4A31]">
-                  Nomor rekening tampil setelah pesanan dibuat.
-                </p>
-              </div>
-            </label>
+            {PAYMENT_OPTIONS.filter((option) =>
+              paymentMethods.includes(option.value),
+            ).map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+                  paymentMethod === option.value
+                    ? "border-[#4A2E1B] bg-[#FBF5EC]"
+                    : "border-[#E5D5BE] bg-white hover:bg-[#FDF8F1]"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={option.value}
+                  checked={paymentMethod === option.value}
+                  onChange={() => setSelectedMethod(option.value)}
+                  className="mt-1 accent-[#4A2E1B]"
+                />
+                <div>
+                  <p className="text-sm font-bold text-[#4A2E1B]">
+                    {option.label}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6B4A31]">
+                    {option.description}
+                  </p>
+                </div>
+              </label>
+            ))}
           </div>
           {fieldErrors.paymentMethod ? (
             <p className="mt-1 text-xs text-[#9E2A2B]">
@@ -416,7 +438,7 @@ export function PublicCheckoutForm() {
           </Link>
           <button
             type="submit"
-            disabled={submitting || syncState !== "ready" || hasItemIssues}
+            disabled={!canSubmit}
             className="rounded-xl bg-[#4A2E1B] px-6 py-3 text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Mengirim Pesanan..." : "Buat Pesanan"}

@@ -191,6 +191,19 @@ export async function POST(request: Request) {
     );
   }
 
+  if (result.kind === "payment_unavailable") {
+    return NextResponse.json(
+      {
+        error: {
+          code: "PAYMENT_METHOD_UNAVAILABLE",
+          message: result.message,
+          fieldErrors: { paymentMethod: result.message },
+        },
+      },
+      { status: 409, headers: NO_STORE_HEADERS },
+    );
+  }
+
   if (result.kind === "not_found") {
     return NextResponse.json(
       { error: { code: "NOT_FOUND", message: result.message } },

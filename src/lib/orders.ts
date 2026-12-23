@@ -8,6 +8,11 @@ import {
   type OnlineOrderReceiptDto,
   type PublicProductDto,
 } from "./online-cart";
+import {
+  listAvailablePaymentMethods,
+  parsePaymentMethodsSetting,
+  type PaymentMethod,
+} from "./payment-methods";
 import { calculatePosTotals } from "./pos-calc";
 import { parseAndNormalizeIndonesianPhone } from "./validation/order";
 
@@ -109,10 +114,29 @@ export function parsePayDeadlineHours(
   return parsed;
 }
 
+type StoreSettingRow = { key: string; value: unknown };
+
+function resolveAvailablePaymentMethods(rows: StoreSettingRow[]): PaymentMethod[] {
+  const methodsRow = rows.find((item) => item.key === "payment_methods");
+  return listAvailablePaymentMethods(
+    parsePaymentMethodsSetting(methodsRow?.value),
+    parseBankAccountSetting(rows),
+  );
+}
+
+export async function getAvailablePaymentMethods(): Promise<PaymentMethod[]> {
+  const rows = await prisma.store_settings.findMany({
+    where: { key: { in: ["payment_methods", "bank_account"] } },
+    select: { key: true, value: true },
+  });
+  return resolveAvailablePaymentMethods(rows);
+}
+
 export type CreateOnlineOrderResult =
   | { kind: "empty_items"; message: string }
   | { kind: "invalid_phone"; message: string }
   | { kind: "too_many_pending"; message: string }
+  | { kind: "payment_unavailable"; message: string }
   | { kind: "not_found"; message: string }
   | { kind: "inactive_product"; message: string }
   | { kind: "insufficient_stock"; message: string }
@@ -134,10 +158,12 @@ export async function createOnlineOrder(
     customerPhone: string;
     shipAddress: string;
     customerNote: string | null;
-    paymentMethod: "cod" | "bank_transfer";
+    paymentMethod: PaymentMethod;
   },
   options?: {
     counterScope?: string;
+    /** Untuk tes: menggantikan baris store_settings pembayaran. */
+    paymentSettings?: StoreSettingRow[];
     afterStockUpdateHook?: (tx: Prisma.TransactionClient) => Promise<void>;
   },
 ): Promise<CreateOnlineOrderResult> {
@@ -179,6 +205,26 @@ export async function createOnlineOrder(
           throw new OnlineOrderAbortError({
             kind: "too_many_pending",
             message: `Nomor telepon ini sudah memiliki ${MAX_PENDING_ORDERS_PER_PHONE} pesanan yang menunggu pembayaran. Silakan selesaikan pesanan sebelumnya terlebih dahulu.`,
+          });
+        }
+
+        const settingsRows: StoreSettingRow[] =
+          options?.paymentSettings ??
+          (await tx.store_settings.findMany({
+            where: {
+              key: { in: ["pay_deadline_hours", "bank_account", "payment_methods"] },
+            },
+            select: { key: true, value: true },
+          }));
+        if (
+          !resolveAvailablePaymentMethods(settingsRows).includes(
+            params.paymentMethod,
+          )
+        ) {
+          throw new OnlineOrderAbortError({
+            kind: "payment_unavailable",
+            message:
+              "Metode pembayaran yang dipilih sedang tidak tersedia. Silakan pilih metode lain.",
           });
         }
 
@@ -275,12 +321,6 @@ export async function createOnlineOrder(
           await options.afterStockUpdateHook(tx);
         }
 
-        const settingsRows = await tx.store_settings.findMany({
-          where: {
-            key: { in: ["pay_deadline_hours", "bank_account"] },
-          },
-          select: { key: true, value: true },
-        });
         const payDeadlineHours = parsePayDeadlineHours(settingsRows);
         const bankAccount = parseBankAccountSetting(settingsRows);
         const now = new Date();

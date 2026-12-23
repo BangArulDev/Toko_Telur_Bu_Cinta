@@ -18,6 +18,10 @@ export function AdminSettingsForm({
   const [bankAccountName, setBankAccountName] = useState(
     initialSettings.bankAccountName,
   );
+  const [codEnabled, setCodEnabled] = useState(initialSettings.codEnabled);
+  const [bankTransferEnabled, setBankTransferEnabled] = useState(
+    initialSettings.bankTransferEnabled,
+  );
   const [lowStockThresholdKg, setLowStockThresholdKg] = useState(
     initialSettings.lowStockThresholdKg.replace(".", ","),
   );
@@ -48,6 +52,8 @@ export function AdminSettingsForm({
           bankName,
           bankAccountNo,
           bankAccountName,
+          codEnabled,
+          bankTransferEnabled,
           lowStockThresholdKg,
         }),
       });
@@ -74,6 +80,8 @@ export function AdminSettingsForm({
       setBankName(data.settings.bankName);
       setBankAccountNo(data.settings.bankAccountNo);
       setBankAccountName(data.settings.bankAccountName);
+      setCodEnabled(data.settings.codEnabled);
+      setBankTransferEnabled(data.settings.bankTransferEnabled);
       setLowStockThresholdKg(
         data.settings.lowStockThresholdKg.replace(".", ","),
       );
@@ -176,6 +184,37 @@ export function AdminSettingsForm({
         </div>
       </section>
 
+      <fieldset className="space-y-3 border-t border-[#E5D5BE] pt-5">
+        <legend className="contents text-lg font-bold text-[#4A2E1B]">
+          Metode Pembayaran
+        </legend>
+        <p className="text-sm text-[#6B4A31]">
+          Metode yang dimatikan tidak tampil saat pembeli memesan. Pesanan yang
+          sudah masuk tidak berubah.
+        </p>
+        <label className="flex items-center gap-3 text-sm font-semibold text-[#4A2E1B]">
+          <input
+            type="checkbox"
+            checked={codEnabled}
+            onChange={(event) => setCodEnabled(event.target.checked)}
+            className="h-4 w-4 accent-[#4A2E1B]"
+          />
+          COD (Bayar di Tempat)
+        </label>
+        <label className="flex items-center gap-3 text-sm font-semibold text-[#4A2E1B]">
+          <input
+            type="checkbox"
+            checked={bankTransferEnabled}
+            onChange={(event) => setBankTransferEnabled(event.target.checked)}
+            className="h-4 w-4 accent-[#4A2E1B]"
+          />
+          Transfer Bank (rekening di bawah wajib lengkap)
+        </label>
+        {fieldErrors.paymentMethods ? (
+          <p className="text-xs text-[#9E2A2B]">{fieldErrors.paymentMethods}</p>
+        ) : null}
+      </fieldset>
+
       <section className="space-y-4 border-t border-[#E5D5BE] pt-5">
         <h2 className="text-lg font-bold text-[#4A2E1B]">
           Rekening Transfer Bank
@@ -196,6 +235,11 @@ export function AdminSettingsForm({
               onChange={(event) => setBankName(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
             />
+            {fieldErrors.bankName ? (
+              <p className="mt-1 text-xs text-[#9E2A2B]">
+                {fieldErrors.bankName}
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -213,6 +257,11 @@ export function AdminSettingsForm({
               onChange={(event) => setBankAccountNo(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
             />
+            {fieldErrors.bankAccountNo ? (
+              <p className="mt-1 text-xs text-[#9E2A2B]">
+                {fieldErrors.bankAccountNo}
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -230,6 +279,11 @@ export function AdminSettingsForm({
               onChange={(event) => setBankAccountName(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
             />
+            {fieldErrors.bankAccountName ? (
+              <p className="mt-1 text-xs text-[#9E2A2B]">
+                {fieldErrors.bankAccountName}
+              </p>
+            ) : null}
           </div>
         </div>
       </section>

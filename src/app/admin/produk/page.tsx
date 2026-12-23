@@ -5,6 +5,7 @@ import { AdminProductsManager } from "@/components/admin-products-manager";
 import { LogoutButton } from "@/components/logout-button";
 import { requirePageRole } from "@/lib/dal";
 import { listAdminProducts } from "@/lib/products";
+import { getLowStockThresholdKg } from "@/lib/stocks";
 
 async function AdminProductsContent() {
   const access = await requirePageRole(["admin"]);
@@ -13,7 +14,10 @@ async function AdminProductsContent() {
     return <AdminForbidden />;
   }
 
-  const initialProducts = await listAdminProducts();
+  const [initialProducts, globalThreshold] = await Promise.all([
+    listAdminProducts(),
+    getLowStockThresholdKg(),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-6 py-8">
@@ -43,7 +47,10 @@ async function AdminProductsContent() {
         </div>
       </header>
 
-      <AdminProductsManager initialProducts={initialProducts} />
+      <AdminProductsManager
+        initialProducts={initialProducts}
+        globalThresholdKg={globalThreshold.toFixed(2)}
+      />
     </main>
   );
 }
