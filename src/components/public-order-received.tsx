@@ -180,12 +180,6 @@ export function PublicOrderReceived() {
                     {order.bankAccount.accountName || "-"}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-3 border-t border-line pt-2">
-                  <dt className="text-muted">Batas Waktu Bayar</dt>
-                  <dd className="text-right font-medium text-ink">
-                    {formatDateTimeJakarta(order.payBefore)}
-                  </dd>
-                </div>
               </dl>
             ) : (
               <p className="rounded-md border border-line bg-cream p-3.5 font-semibold text-primary">
@@ -194,6 +188,15 @@ export function PublicOrderReceived() {
             )}
           </div>
         )}
+        <p className="mt-3 border-t border-line pt-3 text-sm text-soft">
+          {order.paymentMethod === "cod"
+            ? "Toko akan mengonfirmasi paling lambat "
+            : "Bayar paling lambat "}
+          <strong className="text-ink">
+            {formatDateTimeJakarta(order.payBefore)}
+          </strong>
+          . Lewat dari itu, pesanan ditutup otomatis.
+        </p>
       </div>
 
       <div className="mt-5">
@@ -255,7 +258,13 @@ export function PublicOrderReceived() {
         </dl>
       </div>
 
-      <div className="mt-6 text-center">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link
+          href="/lacak"
+          className="inline-block rounded-md border border-edge bg-white px-6 py-3 text-sm font-bold text-primary transition-colors hover:bg-sage"
+        >
+          Lacak Pesanan
+        </Link>
         <Link
           href="/"
           className="inline-block rounded-md bg-primary px-6 py-3 text-sm font-bold text-paper transition-colors hover:bg-primary-hover"

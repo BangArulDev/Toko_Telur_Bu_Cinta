@@ -73,6 +73,10 @@ export const onlineOrderItemSchema = z.object({
     .refine((val): val is string => val !== null, {
       message: `Jumlah (kg) minimal ${minLabel} kg, kelipatan ${stepLabel} kg, dan maksimal ${maxLineLabel} kg per barang.`,
     }),
+  seenPricePerKg: z
+    .string()
+    .regex(/^\d{1,14}$/, "Harga produk tidak valid.")
+    .optional(),
 });
 
 export const createOrderSchema = z

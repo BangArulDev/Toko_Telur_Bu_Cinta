@@ -75,6 +75,12 @@ export const adminSettingsSchema = z
       .max(120, "Nama toko maksimal 120 karakter."),
     storeAddress: optionalShortText(500, "Alamat toko"),
     storePhone: optionalShortText(50, "Telepon toko"),
+    openingHours: optionalShortText(200, "Jam buka"),
+    payDeadlineHours: z.coerce
+      .number({ message: "Batas waktu wajib diisi angka." })
+      .int("Batas waktu wajib berupa jam bulat.")
+      .min(1, "Batas waktu minimal 1 jam.")
+      .max(720, "Batas waktu maksimal 720 jam (30 hari)."),
     bankName: optionalShortText(80, "Nama bank"),
     bankAccountNo: optionalShortText(80, "Nomor rekening"),
     bankAccountName: optionalShortText(120, "Nama pemilik rekening"),

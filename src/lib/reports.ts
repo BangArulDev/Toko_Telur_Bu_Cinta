@@ -5,6 +5,7 @@ import {
   addDaysToYmd,
   formatUtcYmd,
   getJakartaDateTimeParts,
+  getMondayYmd,
   REPORT_PAGE_SIZE,
   type ReportPeriodPreset,
   type ReportSourceFilter,
@@ -40,6 +41,15 @@ export type ReportTransactionRowDto = {
   jakartaDateYmd: string;
   jakartaTimeWib: string;
   source: "pos" | "online";
+  qtyKg: string;
+  revenue: string;
+  cost: string;
+  grossProfit: string;
+  items: ReportTransactionItemDto[];
+};
+
+export type ReportTransactionItemDto = {
+  productName: string;
   qtyKg: string;
   revenue: string;
   cost: string;
@@ -84,6 +94,16 @@ export type SalesReportChartsDto = {
   monthly: {
     fromYm: string;
     toYm: string;
+    items: SalesChartBucketDto[];
+  };
+  weekly: {
+    fromYmd: string;
+    toYmd: string;
+    items: SalesChartBucketDto[];
+  };
+  yearly: {
+    fromYear: number;
+    toYear: number;
     items: SalesChartBucketDto[];
   };
 };
@@ -248,6 +268,19 @@ export function buildSalesReportFromRows(params: {
 
     const jakartaParts = getJakartaDateTimeParts(trx.sold_at);
     allTransactionDtos.push({
+      items: trx.transaction_items.map((item) => {
+        const itemRevenue = new Decimal(item.line_total.toString());
+        const itemCost = new Decimal(item.qty_kg.toString()).times(
+          item.unit_cost.toString(),
+        );
+        return {
+          productName: item.product_name,
+          qtyKg: new Decimal(item.qty_kg.toString()).toFixed(2),
+          revenue: itemRevenue.toFixed(2),
+          cost: itemCost.toFixed(2),
+          grossProfit: itemRevenue.minus(itemCost).toFixed(2),
+        };
+      }),
       id: trx.id.toString(),
       trxNo: trx.trx_no,
       soldAt: trx.sold_at.toISOString(),
@@ -365,113 +398,127 @@ function formatMonthChartLabel(ym: string): string {
   return `${SHORT_ID_MONTHS[(m ?? 1) - 1] ?? ""} ${String(y).slice(-2)}`;
 }
 
-type BucketAccumulator = {
-  key: string;
-  label: string;
+/** Total penjualan satu hari WIB; bahan semua grafik. */
+export type SalesDayTotal = {
+  ymd: string;
   transactionCount: number;
-  qtyKg: Decimal;
-  revenue: Decimal;
-  cost: Decimal;
-  grossProfit: Decimal;
+  qtyKg: string;
+  revenue: string;
+  cost: string;
 };
 
-function finalizeChartBuckets(
-  buckets: BucketAccumulator[],
+/**
+ * Dijumlahkan di database supaya grafik lima tahun tidak perlu memuat setiap
+ * transaksi. Modal dibulatkan satu kali per transaksi, sama dengan laporan.
+ */
+async function loadSalesDayTotals(
+  params: { start: Date; endExclusive: Date; source: ReportSourceFilter },
+  db: typeof prisma,
+): Promise<SalesDayTotal[]> {
+  const sources = params.source === "all" ? ["pos", "online"] : [params.source];
+  return db.$queryRaw<SalesDayTotal[]>`
+    SELECT to_char(t.sold_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS "ymd",
+           count(*)::int AS "transactionCount",
+           sum(i.qty_kg)::text AS "qtyKg",
+           sum(t.subtotal)::text AS "revenue",
+           sum(round(i.cost))::text AS "cost"
+    FROM transactions t
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(sum(qty_kg), 0) AS qty_kg,
+             COALESCE(sum(qty_kg * unit_cost), 0) AS cost
+      FROM transaction_items
+      WHERE transaction_id = t.id
+    ) i
+    WHERE t.status = 'completed'
+      AND t.sold_at >= CAST(${params.start.toISOString()} AS TIMESTAMPTZ)
+      AND t.sold_at < CAST(${params.endExclusive.toISOString()} AS TIMESTAMPTZ)
+      AND t.source IN (${Prisma.join(sources)})
+    GROUP BY 1
+  `;
+}
+
+function buildChartBuckets(
+  days: SalesDayTotal[],
+  slots: Array<{ key: string; label: string }>,
+  keyOfDay: (ymd: string) => string,
 ): SalesChartBucketDto[] {
-  return buckets.map((b) => ({
-    key: b.key,
-    label: b.label,
-    transactionCount: b.transactionCount,
-    totalQtyKg: b.qtyKg.toFixed(2),
-    revenue: b.revenue.toFixed(0),
-    cost: b.cost.toFixed(0),
-    grossProfit: b.grossProfit.toFixed(0),
-  }));
+  const totals = new Map(
+    slots.map((slot) => [
+      slot.key,
+      { count: 0, qtyKg: ZERO_KG, revenue: ZERO_RUPIAH, cost: ZERO_RUPIAH },
+    ]),
+  );
+  for (const day of days) {
+    const total = totals.get(keyOfDay(day.ymd));
+    if (!total) continue;
+    total.count += day.transactionCount;
+    total.qtyKg = total.qtyKg.plus(day.qtyKg);
+    total.revenue = total.revenue.plus(day.revenue);
+    total.cost = total.cost.plus(day.cost);
+  }
+  return slots.map(({ key, label }) => {
+    const total = totals.get(key)!;
+    return {
+      key,
+      label,
+      transactionCount: total.count,
+      totalQtyKg: total.qtyKg.toFixed(2),
+      revenue: total.revenue.toFixed(0),
+      cost: total.cost.toFixed(0),
+      grossProfit: total.revenue.minus(total.cost).toFixed(0),
+    };
+  });
 }
 
 export function aggregateDailySalesBuckets(params: {
-  rows: ReportTransactionRecord[];
+  days: SalesDayTotal[];
   fromYmd: string;
   toYmd: string;
 }): SalesChartBucketDto[] {
-  const ordered: BucketAccumulator[] = [];
-  const byKey = new Map<string, BucketAccumulator>();
-
-  let cursor = params.fromYmd;
-  while (cursor <= params.toYmd) {
-    const bucket: BucketAccumulator = {
-      key: cursor,
-      label: formatDayChartLabel(cursor),
-      transactionCount: 0,
-      qtyKg: ZERO_KG,
-      revenue: ZERO_RUPIAH,
-      cost: ZERO_RUPIAH,
-      grossProfit: ZERO_RUPIAH,
-    };
-    ordered.push(bucket);
-    byKey.set(cursor, bucket);
-    cursor = addDaysToYmd(cursor, 1);
+  const slots = [];
+  for (let ymd = params.fromYmd; ymd <= params.toYmd; ymd = addDaysToYmd(ymd, 1)) {
+    slots.push({ key: ymd, label: formatDayChartLabel(ymd) });
   }
+  return buildChartBuckets(params.days, slots, (ymd) => ymd);
+}
 
-  for (const trx of params.rows) {
-    if (!trx.sold_at) continue;
-    const ymd = getJakartaDateTimeParts(trx.sold_at).ymd;
-    const bucket = byKey.get(ymd);
-    if (!bucket) continue;
-
-    const calc = computeTransactionReportValues(trx);
-    bucket.transactionCount += 1;
-    bucket.qtyKg = bucket.qtyKg.plus(calc.qtyKgDec);
-    bucket.revenue = bucket.revenue.plus(calc.revenueDec);
-    bucket.cost = bucket.cost.plus(calc.costDec);
-    bucket.grossProfit = bucket.grossProfit.plus(calc.grossProfitDec);
+export function aggregateWeeklySalesBuckets(params: {
+  days: SalesDayTotal[];
+  fromYmd: string;
+  toYmd: string;
+}): SalesChartBucketDto[] {
+  const slots = [];
+  for (let ymd = params.fromYmd; ymd <= params.toYmd; ymd = addDaysToYmd(ymd, 7)) {
+    slots.push({ key: ymd, label: formatDayChartLabel(ymd) });
   }
-
-  return finalizeChartBuckets(ordered);
+  return buildChartBuckets(params.days, slots, getMondayYmd);
 }
 
 export function aggregateMonthlySalesBuckets(params: {
-  rows: ReportTransactionRecord[];
+  days: SalesDayTotal[];
   endYm: string;
   monthsCount?: number;
 }): SalesChartBucketDto[] {
   const count = Math.max(1, params.monthsCount ?? 12);
   const [endYear, endMonth] = params.endYm.split("-").map(Number);
+  const slots = Array.from({ length: count }, (_, index) => {
+    const month = new Date(Date.UTC(endYear, endMonth - count + index, 1));
+    const ym = formatUtcYmd(month).slice(0, 7);
+    return { key: ym, label: formatMonthChartLabel(ym) };
+  });
+  return buildChartBuckets(params.days, slots, (ymd) => ymd.slice(0, 7));
+}
 
-  const ordered: BucketAccumulator[] = [];
-  const byKey = new Map<string, BucketAccumulator>();
-
-  for (let offset = count - 1; offset >= 0; offset -= 1) {
-    const dt = new Date(Date.UTC(endYear, endMonth - 1 - offset, 1));
-    const ym = formatUtcYmd(dt).slice(0, 7);
-    const bucket: BucketAccumulator = {
-      key: ym,
-      label: formatMonthChartLabel(ym),
-      transactionCount: 0,
-      qtyKg: ZERO_KG,
-      revenue: ZERO_RUPIAH,
-      cost: ZERO_RUPIAH,
-      grossProfit: ZERO_RUPIAH,
-    };
-    ordered.push(bucket);
-    byKey.set(ym, bucket);
+export function aggregateYearlySalesBuckets(params: {
+  days: SalesDayTotal[];
+  fromYear: number;
+  toYear: number;
+}): SalesChartBucketDto[] {
+  const slots = [];
+  for (let year = params.fromYear; year <= params.toYear; year += 1) {
+    slots.push({ key: String(year), label: String(year) });
   }
-
-  for (const trx of params.rows) {
-    if (!trx.sold_at) continue;
-    const ym = getJakartaDateTimeParts(trx.sold_at).ymd.slice(0, 7);
-    const bucket = byKey.get(ym);
-    if (!bucket) continue;
-
-    const calc = computeTransactionReportValues(trx);
-    bucket.transactionCount += 1;
-    bucket.qtyKg = bucket.qtyKg.plus(calc.qtyKgDec);
-    bucket.revenue = bucket.revenue.plus(calc.revenueDec);
-    bucket.cost = bucket.cost.plus(calc.costDec);
-    bucket.grossProfit = bucket.grossProfit.plus(calc.grossProfitDec);
-  }
-
-  return finalizeChartBuckets(ordered);
+  return buildChartBuckets(params.days, slots, (ymd) => ymd.slice(0, 4));
 }
 
 export async function getSalesReport(
@@ -488,35 +535,19 @@ export async function getSalesReport(
     ? resolveChartRanges(params.range)
     : null;
 
-  let queryStartMs = params.range.startUtc.getTime();
-  let queryEndMs = params.range.endExclusiveUtc.getTime();
-
-  if (chartRanges) {
-    queryStartMs = Math.min(
-      queryStartMs,
-      chartRanges.daily.startUtc.getTime(),
-      chartRanges.monthly.startUtc.getTime(),
-    );
-    queryEndMs = Math.max(
-      queryEndMs,
-      chartRanges.daily.endExclusiveUtc.getTime(),
-      chartRanges.monthly.endExclusiveUtc.getTime(),
-    );
-  }
-
   const where: Prisma.transactionsWhereInput = {
     status: "completed",
     sold_at: {
       not: null,
-      gte: new Date(queryStartMs),
-      lt: new Date(queryEndMs),
+      gte: params.range.startUtc,
+      lt: params.range.endExclusiveUtc,
     },
     source:
       params.source === "all" ? { in: ["pos", "online"] } : params.source,
   };
 
   // Satu kueri join transactions + transaction_items (tanpa N+1 dan tanpa view v_sales_items)
-  const rows = await db.transactions.findMany({
+  const rowsPromise = db.transactions.findMany({
     where,
     select: {
       id: true,
@@ -538,18 +569,27 @@ export async function getSalesReport(
     orderBy: [{ sold_at: "desc" }, { id: "desc" }],
   });
 
-  const periodStartMs = params.range.startUtc.getTime();
-  const periodEndMs = params.range.endExclusiveUtc.getTime();
-  const periodRows = chartRanges
-    ? rows.filter((row) => {
-        if (!row.sold_at) return false;
-        const ms = row.sold_at.getTime();
-        return ms >= periodStartMs && ms < periodEndMs;
-      })
-    : rows;
+  const [rows, days] = await Promise.all([
+    rowsPromise,
+    chartRanges
+      ? loadSalesDayTotals(
+          {
+            start: new Date(`${chartRanges.yearly.fromYear}-01-01T00:00:00+07:00`),
+            endExclusive: new Date(
+              Math.max(
+                chartRanges.monthly.endExclusiveUtc.getTime(),
+                new Date(`${chartRanges.weekly.toYmd}T24:00:00+07:00`).getTime(),
+              ),
+            ),
+            source: params.source,
+          },
+          db,
+        )
+      : [],
+  ]);
 
   const report = buildSalesReportFromRows({
-    rows: periodRows,
+    rows,
     range: params.range,
     source: params.source,
     page: params.page,
@@ -568,7 +608,7 @@ export async function getSalesReport(
         toYmd: chartRanges.daily.toYmd,
         followsSelectedPeriod: chartRanges.daily.followsSelectedPeriod,
         items: aggregateDailySalesBuckets({
-          rows,
+          days,
           fromYmd: chartRanges.daily.fromYmd,
           toYmd: chartRanges.daily.toYmd,
         }),
@@ -577,10 +617,18 @@ export async function getSalesReport(
         fromYm: chartRanges.monthly.fromYm,
         toYm: chartRanges.monthly.toYm,
         items: aggregateMonthlySalesBuckets({
-          rows,
+          days,
           endYm: chartRanges.monthly.toYm,
           monthsCount: 12,
         }),
+      },
+      weekly: {
+        ...chartRanges.weekly,
+        items: aggregateWeeklySalesBuckets({ days, ...chartRanges.weekly }),
+      },
+      yearly: {
+        ...chartRanges.yearly,
+        items: aggregateYearlySalesBuckets({ days, ...chartRanges.yearly }),
       },
     },
   };

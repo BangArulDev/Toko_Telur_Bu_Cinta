@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin-orders";
 import { StaffPageHeader } from "@/components/staff-page-header";
 import { requirePageRole } from "@/lib/dal";
+import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
 
 async function AdminOrdersContent() {
   const access = await requirePageRole(["admin"]);
@@ -15,6 +16,7 @@ async function AdminOrdersContent() {
     return <AdminForbidden />;
   }
 
+  await expireOverdueOrdersOnVisit();
   const [initialOrders, initialNewCount] = await Promise.all([
     listAdminOnlineOrders(),
     countNewOnlineOrders(),

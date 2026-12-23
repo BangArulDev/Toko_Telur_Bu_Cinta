@@ -21,6 +21,7 @@ export type PublicProductDto = {
   description: string | null;
   pricePerKg: string;
   qtyKg: string;
+  isLowStock: boolean;
   photoUrl: string | null;
 };
 

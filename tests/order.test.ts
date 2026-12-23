@@ -795,7 +795,10 @@ describe("integrasi DB Neon: pesanan online, atomisitas, konkurensi, anti-penyal
     assert.ok(foundActive);
     assert.equal(foundInactive, undefined);
     assert.deepEqual(Object.keys(foundActive).sort(), [
+      "category",
+      "description",
       "id",
+      "isLowStock",
       "name",
       "photoUrl",
       "pricePerKg",

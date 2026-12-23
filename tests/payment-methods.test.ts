@@ -23,6 +23,8 @@ const BASE_SETTINGS = {
   codEnabled: true,
   bankTransferEnabled: true,
   lowStockThresholdKg: "5",
+  payDeadlineHours: 24,
+  openingHours: "",
 };
 
 test("metode bayar aktif secara bawaan dan hanya mati jika diatur false", () => {

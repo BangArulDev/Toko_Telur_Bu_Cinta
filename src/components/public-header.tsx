@@ -9,7 +9,7 @@ import { useOnlineCart } from "./use-online-cart";
 export function PublicHeader({
   activePage,
 }: {
-  activePage: "catalog" | "cart" | "checkout" | "received";
+  activePage: "catalog" | "cart" | "checkout" | "received" | "track";
 }) {
   const { items, ready } = useOnlineCart();
   const totalQtyKg = sumOnlineCartQtyKg(items);
@@ -36,6 +36,16 @@ export function PublicHeader({
               }`}
             >
               Katalog
+            </Link>
+            <Link
+              href="/lacak"
+              className={`hidden rounded-md px-3 py-2 text-sm font-semibold transition-colors sm:block ${
+                activePage === "track"
+                  ? "bg-sage text-primary"
+                  : "text-soft hover:bg-sage"
+              }`}
+            >
+              Lacak Pesanan
             </Link>
             <Link
               href="/keranjang"

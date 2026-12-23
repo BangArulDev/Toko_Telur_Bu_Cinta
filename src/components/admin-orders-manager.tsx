@@ -12,16 +12,10 @@ import {
   type AdminOrderAction,
   type AdminOrderStatusFilter,
 } from "@/lib/validation/admin-order";
+import { ORDER_STATUS_LABELS as STATUS_LABELS } from "@/lib/order-status";
+import { useVisiblePolling } from "./use-visible-polling";
 
-const STATUS_LABELS: Record<string, string> = {
-  pending_payment: "Menunggu Pembayaran",
-  paid: "Sudah Dibayar",
-  processing: "Diproses",
-  ready: "Siap / Dikirim",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-  expired: "Kedaluwarsa",
-};
+const ORDER_REFRESH_MS = 15000;
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: "Menunggu",
@@ -128,11 +122,15 @@ export function AdminOrdersManager({
   }, [orders, selectedOrderId]);
 
   const fetchOrders = useCallback(
-    async (nextFilter: AdminOrderStatusFilter, nextSearch: string) => {
+    async (
+      nextFilter: AdminOrderStatusFilter,
+      nextSearch: string,
+      options?: { silent?: boolean },
+    ) => {
       listAbortRef.current?.abort();
       const controller = new AbortController();
       listAbortRef.current = controller;
-      setLoadingList(true);
+      if (!options?.silent) setLoadingList(true);
       try {
         const params = new URLSearchParams();
         if (nextFilter !== "all") params.set("status", nextFilter);
@@ -150,6 +148,7 @@ export function AdminOrdersManager({
         if (controller.signal.aborted) return;
 
         if (!response.ok || !data?.orders) {
+          if (options?.silent) return;
           setNotice({
             kind: "error",
             text: data?.error?.message ?? "Gagal memuat daftar pesanan.",
@@ -167,7 +166,7 @@ export function AdminOrdersManager({
             : (data.orders?.[0]?.id ?? null),
         );
       } catch {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || options?.silent) return;
         setNotice({
           kind: "error",
           text: "Tidak dapat terhubung ke server untuk memuat pesanan.",
@@ -180,6 +179,12 @@ export function AdminOrdersManager({
     },
     [],
   );
+
+  // Pesanan baru muncul sendiri; berhenti sementara saat admin sedang bertindak
+  useVisiblePolling(() => {
+    if (submittingAction || cancelMode || loadingList) return;
+    void fetchOrders(statusFilter, appliedSearch, { silent: true });
+  }, ORDER_REFRESH_MS);
 
   async function handleFilterChange(nextFilter: AdminOrderStatusFilter) {
     setStatusFilter(nextFilter);

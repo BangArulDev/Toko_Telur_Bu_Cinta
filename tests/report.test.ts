@@ -134,51 +134,34 @@ test("agregasi diagram harian & bulanan (batas tengah malam, pergantian bulan WI
   const {
     aggregateDailySalesBuckets,
     aggregateMonthlySalesBuckets,
+    aggregateWeeklySalesBuckets,
+    aggregateYearlySalesBuckets,
   } = await import("../src/lib/reports");
   const {
     computeBarChartLayout,
     formatCompactRupiahAxis,
   } = await import("../src/lib/report-chart-layout");
 
-  const sampleRows = [
-    // 30 Juni 2024 23:59 WIB (16:59 UTC) -> hari 2024-06-30, bulan 2024-06
+  const days = [
     {
-      id: BigInt(101),
-      trx_no: "ZZ-1",
-      source: "pos",
-      sold_at: new Date("2024-06-30T23:59:00+07:00"),
-      subtotal: new Prisma.Decimal("30000"),
-      transaction_items: [
-        {
-          product_id: BigInt(1),
-          product_name: "P1",
-          qty_kg: new Prisma.Decimal("1.00"),
-          unit_cost: new Prisma.Decimal("24000"),
-          line_total: new Prisma.Decimal("30000.00"),
-        },
-      ],
+      ymd: "2024-06-30",
+      transactionCount: 1,
+      qtyKg: "1.00",
+      revenue: "30000",
+      cost: "24000",
     },
-    // 1 Juli 2024 00:01 WIB (30 Juni 2024 17:01 UTC!) -> hari 2024-07-01, bulan 2024-07, laba negatif -5.000
+    // Laba negatif -5.000
     {
-      id: BigInt(102),
-      trx_no: "ZZ-2",
-      source: "online",
-      sold_at: new Date("2024-07-01T00:01:00+07:00"),
-      subtotal: new Prisma.Decimal("20000"),
-      transaction_items: [
-        {
-          product_id: BigInt(1),
-          product_name: "P1",
-          qty_kg: new Prisma.Decimal("1.00"),
-          unit_cost: new Prisma.Decimal("25000"),
-          line_total: new Prisma.Decimal("20000.00"),
-        },
-      ],
+      ymd: "2024-07-01",
+      transactionCount: 1,
+      qtyKg: "1.00",
+      revenue: "20000",
+      cost: "25000",
     },
   ];
 
   const daily = aggregateDailySalesBuckets({
-    rows: sampleRows,
+    days,
     fromYmd: "2024-06-29",
     toYmd: "2024-07-02",
   });
@@ -195,7 +178,7 @@ test("agregasi diagram harian & bulanan (batas tengah malam, pergantian bulan WI
   assert.equal(daily[3].revenue, "0");
 
   const monthly = aggregateMonthlySalesBuckets({
-    rows: sampleRows,
+    days,
     endYm: "2024-07",
     monthsCount: 12,
   });
@@ -207,6 +190,28 @@ test("agregasi diagram harian & bulanan (batas tengah malam, pergantian bulan WI
   assert.equal(monthly[11].key, "2024-07");
   assert.equal(monthly[11].revenue, "20000");
   assert.equal(monthly[11].grossProfit, "-5000");
+
+  // 30 Juni 2024 adalah Minggu, 1 Juli adalah Senin: jatuh di minggu berbeda
+  const weekly = aggregateWeeklySalesBuckets({
+    days,
+    fromYmd: "2024-06-24",
+    toYmd: "2024-07-07",
+  });
+  assert.deepEqual(
+    weekly.map((w) => [w.key, w.revenue]),
+    [
+      ["2024-06-24", "30000"],
+      ["2024-07-01", "20000"],
+    ],
+  );
+  const yearly = aggregateYearlySalesBuckets({ days, fromYear: 2023, toYear: 2024 });
+  assert.deepEqual(
+    yearly.map((y) => [y.key, y.revenue, y.grossProfit]),
+    [
+      ["2023", "0", "0"],
+      ["2024", "50000", "1000"],
+    ],
+  );
 
   // Skala SVG menangani laba negatif ke bawah dari garis nol (tidak dipotong)
   const negLayout = computeBarChartLayout(daily);
@@ -223,7 +228,7 @@ test("agregasi diagram harian & bulanan (batas tengah malam, pergantian bulan WI
 
   // Label 30 hari tiap 5 hari, format sumbu Y ringkas, dan keadaan kosong
   const thirtyDays = aggregateDailySalesBuckets({
-    rows: sampleRows,
+    days,
     fromYmd: "2024-06-05",
     toYmd: "2024-07-04",
   });
@@ -247,7 +252,7 @@ test("agregasi diagram harian & bulanan (batas tengah malam, pergantian bulan WI
 
   const emptyLayout = computeBarChartLayout(
     aggregateDailySalesBuckets({
-      rows: [],
+      days: [],
       fromYmd: "2024-06-01",
       toYmd: "2024-06-05",
     }),

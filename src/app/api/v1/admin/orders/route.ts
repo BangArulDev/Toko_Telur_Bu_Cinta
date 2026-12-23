@@ -4,6 +4,7 @@ import {
   listAdminOnlineOrders,
 } from "@/lib/admin-orders";
 import { withApiAuth } from "@/lib/dal";
+import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
 import {
   ADMIN_ORDER_STATUS_FILTERS,
   type AdminOrderStatusFilter,
@@ -26,6 +27,7 @@ export async function GET(request: Request) {
 
     const q = (searchParams.get("q") ?? "").trim().slice(0, 100);
 
+    await expireOverdueOrdersOnVisit();
     const [orders, newCount] = await Promise.all([
       listAdminOnlineOrders({ status, q }),
       countNewOnlineOrders(),

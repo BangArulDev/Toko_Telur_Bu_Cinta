@@ -36,6 +36,7 @@ export async function proxy(request: NextRequest) {
   const refreshedToken = await signSessionToken({
     id: session.id,
     role: session.role,
+    pv: session.pv,
   });
   response.cookies.set(
     SESSION_COOKIE_NAME,

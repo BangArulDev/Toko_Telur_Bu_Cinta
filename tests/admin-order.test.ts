@@ -66,6 +66,8 @@ test("validasi admin pesanan/pengaturan, aturan urutan status, dan RBAC admin-on
     codEnabled: true,
     bankTransferEnabled: true,
     lowStockThresholdKg: "7,5",
+    payDeadlineHours: 24,
+    openingHours: "",
   });
   assert.equal(parsedSettings.success, true);
   if (parsedSettings.success) {
@@ -803,6 +805,8 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
             "bank_account",
             "low_stock_threshold",
             "payment_methods",
+            "opening_hours",
+            "pay_deadline_hours",
           ],
         },
       },
@@ -819,6 +823,8 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
           storeName: "ZZ-TEST Toko Bu Cinta",
           storeAddress: "Jl. Purwodadi Uji",
           storePhone: "081234567890",
+          openingHours: "Setiap hari 07.00-17.00",
+          payDeadlineHours: 12,
           bankName: "BCA",
           bankAccountNo: "99887766",
           bankAccountName: "Bu Cinta Uji",
@@ -837,6 +843,8 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
       assert.equal(reloaded.storeAddress, "Jl. Purwodadi Uji");
       assert.equal(reloaded.bankAccountNo, "99887766");
       assert.equal(reloaded.lowStockThresholdKg, "7.50");
+      assert.equal(reloaded.openingHours, "Setiap hari 07.00-17.00");
+      assert.equal(reloaded.payDeadlineHours, 12);
       assert.equal(reloaded.codEnabled, false);
       assert.equal(reloaded.bankTransferEnabled, true);
     } finally {

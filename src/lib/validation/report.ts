@@ -140,7 +140,18 @@ export type ResolvedChartRanges = {
     startUtc: Date;
     endExclusiveUtc: Date;
   };
+  /** 12 minggu (Senin sampai Minggu), berakhir pada minggu tanggal akhir. */
+  weekly: { fromYmd: string; toYmd: string };
+  yearly: { fromYear: number; toYear: number };
 };
+
+const WEEKLY_CHART_WEEKS = 12;
+const YEARLY_CHART_YEARS = 5;
+
+export function getMondayYmd(ymd: string): string {
+  const daysSinceMonday = (jakartaYmdToCalendarUtcDate(ymd).getUTCDay() + 6) % 7;
+  return addDaysToYmd(ymd, -daysSinceMonday);
+}
 
 export function resolveChartRanges(range: ResolvedReportRange): ResolvedChartRanges {
   const daySpan = diffDaysInclusive(range.fromYmd, range.toYmd);
@@ -173,7 +184,17 @@ export function resolveChartRanges(range: ResolvedReportRange): ResolvedChartRan
     `${formatUtcYmd(endNextMonthDate)}T00:00:00+07:00`,
   );
 
+  const lastMondayYmd = getMondayYmd(range.toYmd);
+
   return {
+    weekly: {
+      fromYmd: addDaysToYmd(lastMondayYmd, -7 * (WEEKLY_CHART_WEEKS - 1)),
+      toYmd: addDaysToYmd(lastMondayYmd, 6),
+    },
+    yearly: {
+      fromYear: endYear - (YEARLY_CHART_YEARS - 1),
+      toYear: endYear,
+    },
     daily: {
       fromYmd: dailyFromYmd,
       toYmd: dailyToYmd,

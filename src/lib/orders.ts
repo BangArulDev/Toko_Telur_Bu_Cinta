@@ -2,6 +2,7 @@ import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { formatKg } from "./format";
+import { isLowStock } from "./low-stock";
 import {
   type BankAccountInfo,
   MAX_PENDING_ORDERS_PER_PHONE,
@@ -13,22 +14,18 @@ import {
   parsePaymentMethodsSetting,
   type PaymentMethod,
 } from "./payment-methods";
+import { expireOverdueOrdersOnVisit } from "./order-expiry";
 import { calculatePosTotals } from "./pos-calc";
+import { getLowStockThresholdKg } from "./stocks";
 import { parseAndNormalizeIndonesianPhone } from "./validation/order";
 
 const ZERO_KG = new Decimal("0.00");
 const DEFAULT_PAY_DEADLINE_HOURS = 24;
 
-export type CatalogCartSyncDto = {
-  id: string;
-  name: string;
-  pricePerKg: string;
-  qtyKg: string;
-  photoUrl: string | null;
-};
-
 export async function listPublicActiveProducts(): Promise<PublicProductDto[]> {
-  const rows = await prisma.products.findMany({
+  const [thresholdKg, rows] = await Promise.all([
+    getLowStockThresholdKg(),
+    prisma.products.findMany({
     where: { is_active: true },
     select: {
       id: true,
@@ -37,42 +34,34 @@ export async function listPublicActiveProducts(): Promise<PublicProductDto[]> {
       description: true,
       price_per_kg: true,
       photo_url: true,
-      stocks: { select: { qty_kg: true } },
+      stocks: { select: { qty_kg: true, threshold_kg: true } },
     },
     orderBy: { id: "asc" },
+  }),
+  ]);
+
+  return rows.map((row) => {
+    const qtyKg = (
+      row.stocks ? new Decimal(row.stocks.qty_kg.toString()) : ZERO_KG
+    ).toFixed(2);
+    return {
+      id: row.id.toString(),
+      name: row.name,
+      category: row.category,
+      description: row.description,
+      pricePerKg: new Decimal(row.price_per_kg.toString()).toFixed(0),
+      qtyKg,
+      isLowStock: isLowStock(
+        {
+          isActive: true,
+          qtyKg,
+          thresholdKg: row.stocks?.threshold_kg?.toString() ?? null,
+        },
+        thresholdKg.toString(),
+      ),
+      photoUrl: row.photo_url,
+    };
   });
-
-  return rows.map((row) => ({
-    id: row.id.toString(),
-    name: row.name,
-    category: row.category,
-    description: row.description,
-    pricePerKg: new Decimal(row.price_per_kg.toString()).toFixed(0),
-    qtyKg: (row.stocks ? new Decimal(row.stocks.qty_kg.toString()) : ZERO_KG).toFixed(2),
-    photoUrl: row.photo_url,
-  }));
-}
-
-export async function listPublicCatalogForCart(): Promise<CatalogCartSyncDto[]> {
-  const rows = await prisma.products.findMany({
-    where: { is_active: true },
-    select: {
-      id: true,
-      name: true,
-      price_per_kg: true,
-      photo_url: true,
-      stocks: { select: { qty_kg: true } },
-    },
-    orderBy: { id: "asc" },
-  });
-
-  return rows.map((row) => ({
-    id: row.id.toString(),
-    name: row.name,
-    pricePerKg: new Decimal(row.price_per_kg.toString()).toFixed(0),
-    qtyKg: (row.stocks ? new Decimal(row.stocks.qty_kg.toString()) : ZERO_KG).toFixed(2),
-    photoUrl: row.photo_url,
-  }));
 }
 
 export function parseBankAccountSetting(
@@ -140,6 +129,7 @@ export type CreateOnlineOrderResult =
   | { kind: "not_found"; message: string }
   | { kind: "inactive_product"; message: string }
   | { kind: "insufficient_stock"; message: string }
+  | { kind: "price_changed"; message: string }
   | { kind: "ok"; order: OnlineOrderReceiptDto };
 
 class OnlineOrderAbortError extends Error {
@@ -153,7 +143,8 @@ class OnlineOrderAbortError extends Error {
 
 export async function createOnlineOrder(
   params: {
-    items: { productId: bigint; qtyKg: string }[];
+    /** `seenPricePerKg`: harga yang dilihat pembeli, hanya untuk mendeteksi perubahan. */
+    items: { productId: bigint; qtyKg: string; seenPricePerKg?: string }[];
     customerName: string;
     customerPhone: string;
     shipAddress: string;
@@ -188,6 +179,9 @@ export async function createOnlineOrder(
   ).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
   const counterScope = options?.counterScope ?? "order";
+
+  // Pesanan lama yang lewat batas waktu tidak boleh menahan stok atau jatah pesanan
+  await expireOverdueOrdersOnVisit({ force: true });
 
   try {
     return await prisma.$transaction(
@@ -262,6 +256,20 @@ export async function createOnlineOrder(
             throw new OnlineOrderAbortError({
               kind: "inactive_product",
               message: `Produk "${prod.name}" sedang tidak tersedia.`,
+            });
+          }
+        }
+
+        for (const item of params.items) {
+          const prod = productMap.get(item.productId.toString())!;
+          if (
+            item.seenPricePerKg !== undefined &&
+            !new Decimal(item.seenPricePerKg).equals(prod.price_per_kg.toString())
+          ) {
+            throw new OnlineOrderAbortError({
+              kind: "price_changed",
+              message:
+                "Harga baru saja berubah. Periksa kembali total pesanan, lalu tekan Buat Pesanan lagi.",
             });
           }
         }

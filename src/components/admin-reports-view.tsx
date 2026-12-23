@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   formatKg,
   formatKgValue,
@@ -16,6 +17,7 @@ import {
   validateCustomDateRange,
 } from "@/lib/validation/report";
 import { AdminReportCharts } from "./admin-report-charts";
+import { PrintReceiptButton } from "./print-receipt-button";
 
 const PERIOD_OPTIONS: Array<{ value: ReportPeriodPreset; label: string }> = [
   { value: "today", label: "Hari ini" },
@@ -225,7 +227,12 @@ export function AdminReportsView({
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-paper p-5">
+      <p className="hidden text-sm print:block">
+        Periode {formatYmdIndo(report.period.fromYmd)} s.d.{" "}
+        {formatYmdIndo(report.period.toYmd)}, sumber:{" "}
+        {SOURCE_OPTIONS.find((opt) => opt.value === report.source)?.label}
+      </p>
+      <section className="flex flex-col gap-4 rounded-xl border border-line bg-paper p-5 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {PERIOD_OPTIONS.map((opt) => (
@@ -245,7 +252,8 @@ export function AdminReportsView({
             ))}
           </div>
 
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <PrintReceiptButton />
             {loading ? (
               <button
                 type="button"
@@ -541,7 +549,11 @@ export function AdminReportsView({
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-line bg-paper">
+          <section
+            className={`overflow-hidden rounded-xl border border-line bg-paper ${
+              report.transactions.totalPages > 1 ? "print:hidden" : ""
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
               <h2 className="text-lg font-serif font-medium text-primary">
                 Rincian per Transaksi ({report.transactions.totalItems})
@@ -568,7 +580,8 @@ export function AdminReportsView({
                 </thead>
                 <tbody className="divide-y divide-line">
                   {report.transactions.items.map((row) => (
-                    <tr key={row.id} className="hover:bg-tint">
+                    <Fragment key={row.id}>
+                    <tr>
                       <td className="px-5 py-3 text-ink">
                         {formatYmdIndo(row.jakartaDateYmd)}
                       </td>
@@ -576,7 +589,16 @@ export function AdminReportsView({
                         {row.jakartaTimeWib}
                       </td>
                       <td className="px-4 py-3 font-mono font-semibold text-primary">
-                        {row.trxNo}
+                        {row.source === "pos" ? (
+                          <Link
+                            href={`/kasir/struk/${encodeURIComponent(row.trxNo)}`}
+                            className="underline underline-offset-2"
+                          >
+                            {row.trxNo}
+                          </Link>
+                        ) : (
+                          row.trxNo
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -602,6 +624,26 @@ export function AdminReportsView({
                         {formatRupiah(row.grossProfit)}
                       </td>
                     </tr>
+                    {row.items.map((item, index) => (
+                      <tr key={index} className="border-0! text-xs text-muted">
+                        <td colSpan={4} className="px-5 pb-2 text-right">
+                          {item.productName}
+                        </td>
+                        <td className="px-4 pb-2 text-right tabular-nums">
+                          {formatKgValue(item.qtyKg)}
+                        </td>
+                        <td className="px-4 pb-2 text-right tabular-nums">
+                          {formatRupiahUpToTwoDecimals(item.revenue)}
+                        </td>
+                        <td className="px-4 pb-2 text-right tabular-nums">
+                          {formatRupiahUpToTwoDecimals(item.cost)}
+                        </td>
+                        <td className="px-5 pb-2 text-right tabular-nums">
+                          {formatRupiahUpToTwoDecimals(item.grossProfit)}
+                        </td>
+                      </tr>
+                    ))}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

@@ -2,13 +2,32 @@ import { NextResponse } from "next/server";
 import {
   authenticateStaffUser,
   buildSessionCookieOptions,
+  getPasswordVersion,
   getSessionTtlSeconds,
   isSecureRequest,
   SESSION_COOKIE_NAME,
   signSessionToken,
+  type StoredUserRecord,
 } from "@/lib/auth";
 import { enforceSameOrigin } from "@/lib/dal";
 import { prisma } from "@/lib/db";
+import {
+  isLoginLocked,
+  LOGIN_LOCK_MINUTES,
+  recordFailedLogin,
+} from "@/lib/login-lock";
+
+function lockedResponse() {
+  return NextResponse.json(
+    {
+      error: {
+        code: "ACCOUNT_LOCKED",
+        message: `Terlalu banyak percobaan masuk. Coba lagi dalam ${LOGIN_LOCK_MINUTES} menit atau minta admin mengganti kata sandi.`,
+      },
+    },
+    { status: 429, headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 export async function POST(request: Request) {
   const originError = enforceSameOrigin(request);
@@ -24,8 +43,9 @@ export async function POST(request: Request) {
     );
   }
 
+  let foundUser: StoredUserRecord | null = null;
   const result = await authenticateStaffUser(body, async (username) => {
-    return prisma.users.findUnique({
+    foundUser = await prisma.users.findUnique({
       where: { username },
       select: {
         id: true,
@@ -36,9 +56,20 @@ export async function POST(request: Request) {
         is_active: true,
       },
     });
+    return foundUser;
   });
+  const user = foundUser as StoredUserRecord | null;
+
+  // Diperiksa sebelum hasil kata sandi dipakai, jadi akun terkunci tetap ditolak
+  // meskipun kata sandinya benar
+  if (user && (await isLoginLocked(user.id))) {
+    return lockedResponse();
+  }
 
   if (!result.ok) {
+    if (user?.is_active && result.code === "INVALID_CREDENTIALS") {
+      await recordFailedLogin(user);
+    }
     return NextResponse.json(
       { error: { code: result.code, message: result.message } },
       { status: result.status, headers: { "Cache-Control": "no-store" } },
@@ -47,12 +78,17 @@ export async function POST(request: Request) {
 
   await prisma.users.update({
     where: { id: result.user.id },
-    data: { last_login_at: new Date() },
+    data: {
+      last_login_at: new Date(),
+      failed_login_count: 0,
+      locked_until: null,
+    },
   });
 
   const token = await signSessionToken({
     id: result.user.id,
     role: result.user.role,
+    pv: user ? getPasswordVersion(user.password_hash) : undefined,
   });
 
   const response = NextResponse.json(

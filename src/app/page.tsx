@@ -4,12 +4,20 @@ import { EggArt } from "@/components/egg-art";
 import { PublicCatalog } from "@/components/public-catalog";
 import { PublicFooter } from "@/components/public-footer";
 import { PublicHeader } from "@/components/public-header";
+import { StoreInfo } from "@/components/store-info";
+import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
 import { listPublicActiveProducts } from "@/lib/orders";
 
 async function CatalogContent() {
   await connection();
+  await expireOverdueOrdersOnVisit();
   const products = await listPublicActiveProducts();
   return <PublicCatalog initialProducts={products} />;
+}
+
+async function StoreInfoContent() {
+  await connection();
+  return <StoreInfo />;
 }
 
 export default function HomePage() {
@@ -71,6 +79,10 @@ export default function HomePage() {
             <CatalogContent />
           </Suspense>
         </section>
+
+        <Suspense fallback={null}>
+          <StoreInfoContent />
+        </Suspense>
       </main>
 
       <PublicFooter />

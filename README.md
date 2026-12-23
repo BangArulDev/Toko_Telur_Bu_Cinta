@@ -8,9 +8,10 @@ Situs: https://toko-telur-bu-cinta.vercel.app
 
 **Pembeli (tanpa login)**
 
-- Melihat daftar telur, harga per kg, dan sisa stok.
+- Melihat daftar telur, harga per kg, dan sisa stok yang diperbarui otomatis.
 - Memesan mulai 0,25 kg dengan kelipatan 0,25 kg.
 - Checkout satu halaman, bayar di tempat (COD) atau transfer bank.
+- Melacak pesanan dengan nomor pesanan dan nomor telepon, serta membatalkannya selama belum diproses.
 - Pesanan diantar ke wilayah sekitar Purwodadi tanpa ongkos kirim.
 - Bisa dipasang di HP seperti aplikasi (PWA). Tetap butuh internet.
 
@@ -23,11 +24,13 @@ Situs: https://toko-telur-bu-cinta.vercel.app
 
 - Dasbor pesanan baru dan peringatan stok sedikit.
 - Mengelola pesanan online, produk, dan stok beserta riwayatnya.
-- Laporan penjualan dan laba kotor, dengan grafik dan unduhan Excel.
-- Mengatur profil toko, metode pembayaran, rekening, dan batas stok sedikit.
+- Laporan penjualan dan laba kotor, dengan grafik harian sampai tahunan, cetak, dan unduhan Excel.
+- Mengatur profil toko, jam buka, metode pembayaran, rekening, batas waktu bayar, dan batas stok sedikit.
+- Membatalkan transaksi kasir yang salah, dengan alasan. Stoknya kembali.
+- Mengganti kata sandi sendiri dan kasir, serta melihat catatan aktivitas.
 - Bisa membuka layar kasir dan melihat semua transaksi.
 
-Belum tersedia: pembayaran otomatis (payment gateway), notifikasi WhatsApp atau email, pelacakan pesanan oleh pembeli, kedaluwarsa pesanan otomatis, dan mode offline.
+Belum tersedia: pembayaran otomatis (payment gateway), notifikasi WhatsApp atau email, laba bersih, penambahan akun staf lewat aplikasi, dan mode offline.
 
 ## Teknologi
 
@@ -112,7 +115,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7, dan Pos
 - **COD:** Menunggu Pembayaran → Diproses → Siap / Dikirim → Selesai
 - **Transfer bank:** Menunggu Pembayaran → Sudah Dibayar → Diproses → Siap / Dikirim → Selesai
 
-Stok berkurang saat pesanan dibuat dan kembali saat pesanan dibatalkan. Pesanan yang sudah Siap / Dikirim tidak bisa dibatalkan. Pesanan masuk laporan penjualan setelah Selesai.
+Stok berkurang saat pesanan dibuat dan kembali saat pesanan dibatalkan atau kedaluwarsa. Pesanan yang masih Menunggu Pembayaran sampai batas waktunya (bawaan 24 jam, diatur di Pengaturan Toko) ditutup otomatis. Pengecekan berjalan saat toko atau halaman staf dibuka, bukan dengan jadwal terpisah. Pesanan yang sudah Siap / Dikirim tidak bisa dibatalkan. Pesanan masuk laporan penjualan setelah Selesai.
 
 Transfer bank hanya muncul di checkout jika diaktifkan dan data rekening di Pengaturan Toko lengkap.
 
@@ -120,6 +123,7 @@ Transfer bank hanya muncul di checkout jika diaktifkan dan data rekening di Peng
 
 - Berat dan uang dihitung dengan Decimal, bukan angka pecahan JavaScript. Total dibulatkan satu kali per transaksi.
 - Stok tidak boleh negatif, dan setiap perubahan stok tercatat.
+- Akun terkunci 15 menit setelah 5 kali salah kata sandi. Mengganti kata sandi mengeluarkan semua sesi lama akun itu.
 - Hak akses diperiksa di server. Kasir tidak bisa membuka halaman maupun API admin.
 - `db/schema.sql` adalah acuan struktur database. Jangan mengubahnya tanpa persetujuan Programmer.
 - Waktu toko memakai zona Asia/Jakarta.

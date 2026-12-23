@@ -212,6 +212,45 @@ export async function buildSalesReportExcelBuffer(
     row.getCell(8).numFmt = RUPIAH_INT_FORMAT;
   }
 
+  // Lembar 3: satu baris per barang, lengkap dengan tanggal, jam, dan sumber
+  const itemSheet = workbook.addWorksheet("Rincian Barang");
+  itemSheet.columns = [15, 14, 24, 12, 28, 14, 18, 18, 18].map((width) => ({
+    width,
+  }));
+  styleBoldRow(
+    itemSheet.addRow([
+      "Tanggal",
+      "Jam",
+      "Nomor Transaksi",
+      "Sumber",
+      "Nama Barang",
+      "Berat (kg)",
+      "Pendapatan",
+      "Modal",
+      "Laba kotor",
+    ]),
+  );
+  for (const trx of report.transactions.items) {
+    for (const item of trx.items) {
+      const row = itemSheet.addRow([
+        jakartaYmdToCalendarUtcDate(trx.jakartaDateYmd),
+        trx.jakartaTimeWib,
+        trx.trxNo,
+        trx.source === "pos" ? "Kasir" : "Online",
+        item.productName,
+        Number(item.qtyKg),
+        Number(item.revenue),
+        Number(item.cost),
+        Number(item.grossProfit),
+      ]);
+      row.getCell(1).numFmt = DATE_FORMAT;
+      row.getCell(6).numFmt = KG_FORMAT;
+      row.getCell(7).numFmt = RUPIAH_EXACT_FORMAT;
+      row.getCell(8).numFmt = RUPIAH_EXACT_FORMAT;
+      row.getCell(9).numFmt = RUPIAH_EXACT_FORMAT;
+    }
+  }
+
   const arrayBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(arrayBuffer);
 }

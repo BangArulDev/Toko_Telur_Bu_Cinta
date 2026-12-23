@@ -169,6 +169,7 @@ export async function POST(request: Request) {
     items: parsed.data.items.map((item) => ({
       productId: BigInt(item.productId),
       qtyKg: item.qtyKg,
+      seenPricePerKg: item.seenPricePerKg,
     })),
     customerName: parsed.data.customerName,
     customerPhone: parsed.data.customerPhone,
@@ -214,6 +215,13 @@ export async function POST(request: Request) {
   if (result.kind === "inactive_product") {
     return NextResponse.json(
       { error: { code: "PRODUCT_INACTIVE", message: result.message } },
+      { status: 409, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  if (result.kind === "price_changed") {
+    return NextResponse.json(
+      { error: { code: "PRICE_CHANGED", message: result.message } },
       { status: 409, headers: NO_STORE_HEADERS },
     );
   }
