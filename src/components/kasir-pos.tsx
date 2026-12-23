@@ -20,7 +20,7 @@ import {
   parsePaidRupiah,
   parsePosQtyKg,
 } from "@/lib/validation/pos";
-import { useVisiblePolling } from "./use-visible-polling";
+import { STOCK_REFRESH_MS, useVisiblePolling } from "./use-visible-polling";
 
 type CartLine = {
   productId: string;
@@ -30,7 +30,6 @@ type CartLine = {
   stockKg: string;
 };
 
-const STOCK_REFRESH_MS = 15000;
 const QUICK_STEP_KG = new Decimal("0.25");
 const DEFAULT_ADD_KG = new Decimal("1.00");
 const MIN_QTY_DECIMAL = new Decimal(MIN_POS_QTY_KG);
@@ -54,6 +53,7 @@ export function KasirPos({
   const [paidInput, setPaidInput] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const refreshingStockRef = useRef(false);
   const requestIdRef = useRef<string | undefined>(undefined);
   const [receipt, setReceipt] = useState<PosTransactionSummary | null>(null);
 
@@ -118,10 +118,18 @@ export function KasirPos({
 
   // Stok ikut berubah saat ada pesanan online; pencarian yang sedang berjalan didahulukan
   useVisiblePolling(() => {
-    if (submitting || loadingProducts || lastFetchedQueryRef.current !== searchQuery) {
+    if (
+      submitting ||
+      loadingProducts ||
+      refreshingStockRef.current ||
+      lastFetchedQueryRef.current !== searchQuery
+    ) {
       return;
     }
-    void fetchProducts(searchQuery, { silent: true });
+    refreshingStockRef.current = true;
+    void fetchProducts(searchQuery, { silent: true }).finally(() => {
+      refreshingStockRef.current = false;
+    });
   }, STOCK_REFRESH_MS);
 
   const productLookup = useMemo(() => {

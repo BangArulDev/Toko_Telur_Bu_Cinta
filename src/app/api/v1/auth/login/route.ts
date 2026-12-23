@@ -16,6 +16,9 @@ import {
   LOGIN_LOCK_MINUTES,
   recordFailedLogin,
 } from "@/lib/login-lock";
+import { getClientIp, isRateLimited } from "@/lib/rate-limit";
+
+const MAX_LOGINS_PER_MINUTE = 10;
 
 function lockedResponse() {
   return NextResponse.json(
@@ -32,6 +35,18 @@ function lockedResponse() {
 export async function POST(request: Request) {
   const originError = enforceSameOrigin(request);
   if (originError) return originError;
+
+  if (isRateLimited(`login:${getClientIp(request)}`, MAX_LOGINS_PER_MINUTE, 60_000)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "TOO_MANY_REQUESTS",
+          message: "Terlalu banyak percobaan masuk. Silakan coba lagi satu menit lagi.",
+        },
+      },
+      { status: 429, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   let body: unknown;
   try {

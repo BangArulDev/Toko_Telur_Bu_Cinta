@@ -5,6 +5,7 @@ import { formatKg } from "./format";
 import { isLowStock } from "./low-stock";
 import {
   type BankAccountInfo,
+  MAX_ORDERS_PER_PHONE_PER_HOUR,
   MAX_PENDING_ORDERS_PER_PHONE,
   type OnlineOrderReceiptDto,
   type PublicProductDto,
@@ -126,6 +127,7 @@ export type CreateOnlineOrderResult =
   | { kind: "empty_items"; message: string }
   | { kind: "invalid_phone"; message: string }
   | { kind: "too_many_pending"; message: string }
+  | { kind: "too_many_recent"; message: string }
   | { kind: "payment_unavailable"; message: string }
   | { kind: "not_found"; message: string }
   | { kind: "inactive_product"; message: string }
@@ -217,6 +219,19 @@ export async function createOnlineOrder(
           throw new OnlineOrderAbortError({
             kind: "too_many_pending",
             message: `Nomor telepon ini sudah memiliki ${MAX_PENDING_ORDERS_PER_PHONE} pesanan yang menunggu pembayaran. Silakan selesaikan pesanan sebelumnya terlebih dahulu.`,
+          });
+        }
+
+        const lastHourCount = await tx.online_orders.count({
+          where: {
+            customer_phone: normalizedPhone,
+            created_at: { gte: new Date(Date.now() - 60 * 60 * 1000) },
+          },
+        });
+        if (lastHourCount >= MAX_ORDERS_PER_PHONE_PER_HOUR) {
+          throw new OnlineOrderAbortError({
+            kind: "too_many_recent",
+            message: `Nomor telepon ini sudah membuat ${MAX_ORDERS_PER_PHONE_PER_HOUR} pesanan dalam satu jam terakhir. Silakan coba lagi nanti atau hubungi toko.`,
           });
         }
 

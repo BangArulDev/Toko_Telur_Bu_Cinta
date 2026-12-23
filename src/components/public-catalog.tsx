@@ -14,9 +14,8 @@ import {
 } from "@/lib/online-cart-client";
 import { calculatePosTotals } from "@/lib/pos-calc";
 import { useOnlineCart } from "./use-online-cart";
-import { useVisiblePolling } from "./use-visible-polling";
+import { STOCK_REFRESH_MS, useVisiblePolling } from "./use-visible-polling";
 
-const STOCK_REFRESH_MS = 15000;
 const QUICK_ADD_KG = ["0.25", "0.5", "1", "2"];
 
 function shortKg(qtyKg: string): string {

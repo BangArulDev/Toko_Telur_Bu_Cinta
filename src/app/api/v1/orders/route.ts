@@ -192,6 +192,13 @@ export async function POST(request: Request) {
     );
   }
 
+  if (result.kind === "too_many_recent") {
+    return NextResponse.json(
+      { error: { code: "TOO_MANY_REQUESTS", message: result.message } },
+      { status: 429, headers: NO_STORE_HEADERS },
+    );
+  }
+
   if (result.kind === "payment_unavailable") {
     return NextResponse.json(
       {
