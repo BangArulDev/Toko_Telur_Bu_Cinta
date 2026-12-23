@@ -72,6 +72,8 @@ export const onlineOrderItemSchema = z.object({
     .transform((val) => parseOnlineQtyKg(val))
     .refine((val): val is string => val !== null, {
       message: `Jumlah (kg) minimal ${minLabel} kg, kelipatan ${stepLabel} kg, dan maksimal ${maxLineLabel} kg per barang.`,
+      // Tanpa ini, penjumlahan berat di bawah memproses nilai kosong dan galat
+      abort: true,
     }),
   seenPricePerKg: z
     .string()

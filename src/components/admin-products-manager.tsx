@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { formatKg, formatRupiah } from "@/lib/format";
 import { isLowStock } from "@/lib/low-stock";
 import type { AdminProductDto } from "@/lib/products";
+import { resizePhoto } from "@/lib/resize-photo";
 import {
   createProductSchema,
   quickPriceSchema,
@@ -76,6 +77,15 @@ export function AdminProductsManager({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [newPhoto, setNewPhoto] = useState<{ blob: Blob; previewUrl: string } | null>(
+    null,
+  );
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  useEffect(() => {
+    if (!newPhoto) return;
+    return () => URL.revokeObjectURL(newPhoto.previewUrl);
+  }, [newPhoto]);
 
   const [confirmAction, setConfirmAction] = useState<ConfirmState>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -155,6 +165,7 @@ export function AdminProductsManager({
   function openCreateModal() {
     setEditorMode({ kind: "create" });
     setFormValues(EMPTY_FORM);
+    setNewPhoto(null);
     setFieldErrors({});
     setFormError("");
   }
@@ -162,6 +173,7 @@ export function AdminProductsManager({
   function openEditModal(product: AdminProductDto) {
     setEditorMode({ kind: "edit", product });
     setFormValues(toFormValues(product));
+    setNewPhoto(null);
     setFieldErrors({});
     setFormError("");
   }
@@ -173,9 +185,38 @@ export function AdminProductsManager({
     setFormError("");
   }
 
+  async function handlePhotoPicked(file: File | undefined) {
+    if (!file) return;
+    setPhotoBusy(true);
+    const blob = await resizePhoto(file);
+    setPhotoBusy(false);
+    if (!blob) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        photoUrl: "Foto tidak dapat dibaca. Pilih foto JPG atau PNG.",
+      }));
+      return;
+    }
+    setFieldErrors((prev) => ({ ...prev, photoUrl: "" }));
+    setNewPhoto({ blob, previewUrl: URL.createObjectURL(blob) });
+  }
+
+  async function uploadPhoto(productId: string, blob: Blob): Promise<boolean> {
+    try {
+      const response = await fetch(`/api/v1/products/${productId}/photo`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/jpeg" },
+        body: blob,
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editorMode) return;
+    if (!editorMode || photoBusy || submitting) return;
 
     setFieldErrors({});
     setFormError("");
@@ -239,14 +280,24 @@ export function AdminProductsManager({
         return;
       }
 
+      const photoSaved =
+        !newPhoto || (await uploadPhoto(data?.item?.id ?? "", newPhoto.blob));
+
       setEditorMode(null);
-      setNotice({
-        type: "ok",
-        text:
-          editorMode.kind === "create"
-            ? "Produk baru berhasil ditambahkan."
-            : "Perubahan produk berhasil disimpan.",
-      });
+      setNotice(
+        photoSaved
+          ? {
+              type: "ok",
+              text:
+                editorMode.kind === "create"
+                  ? "Produk baru berhasil ditambahkan."
+                  : "Perubahan produk berhasil disimpan.",
+            }
+          : {
+              type: "err",
+              text: "Produk tersimpan, tetapi fotonya gagal diunggah. Buka Ubah produk lalu coba lagi.",
+            },
+      );
       await fetchProducts(searchQuery, statusFilter);
     } catch {
       setFormError("Gagal terhubung ke server. Silakan coba kembali.");
@@ -799,19 +850,46 @@ export function AdminProductsManager({
                   >
                     Foto utama (opsional)
                   </label>
-                  <input
-                    id="product-photo"
-                    name="photoUrl"
-                    type="text"
-                    placeholder="/products/telur-1kg.jpg"
-                    value={formValues.photoUrl}
-                    onChange={(e) =>
-                      setFormValues({ ...formValues, photoUrl: e.target.value })
-                    }
-                    className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
-                  />
+                  <div className="mt-1 flex items-center gap-3">
+                    {newPhoto || formValues.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={newPhoto?.previewUrl ?? formValues.photoUrl}
+                        alt="Pratinjau foto produk"
+                        className="h-16 w-16 shrink-0 rounded-md border border-line object-cover"
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <input
+                        id="product-photo"
+                        type="file"
+                        accept="image/*"
+                        disabled={photoBusy || submitting}
+                        onChange={(e) => {
+                          void handlePhotoPicked(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                        className="block w-full text-xs text-muted file:mr-3 file:rounded-md file:border file:border-edge file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary"
+                      />
+                      {newPhoto || formValues.photoUrl ? (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => {
+                            setNewPhoto(null);
+                            setFormValues({ ...formValues, photoUrl: "" });
+                          }}
+                          className="mt-1.5 text-xs font-semibold text-danger underline"
+                        >
+                          Hapus foto
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
                   <p className="mt-1 text-xs text-muted">
-                    Isi dengan jalur foto di folder public, mis. /products/telur-1kg.jpg
+                    {photoBusy
+                      ? "Menyiapkan foto..."
+                      : "Pilih dari galeri atau kamera. Ukurannya dikecilkan otomatis."}
                   </p>
                   {fieldErrors.photoUrl ? (
                     <p className="mt-1 text-xs text-red-700">

@@ -14,7 +14,8 @@ export async function POST(request: Request) {
   const checked = await readTrackingRequest(request);
   if (!checked.ok) return checked.response;
 
-  await expireOverdueOrdersOnVisit();
+  // Status yang dilihat pembeli harus sudah memperhitungkan batas waktunya
+  await expireOverdueOrdersOnVisit({ force: true });
   const order = await trackOnlineOrder(checked.input);
   if (!order) {
     return trackingError(404, "NOT_FOUND", TRACKING_NOT_FOUND_MESSAGE);

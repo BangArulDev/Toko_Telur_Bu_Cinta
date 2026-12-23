@@ -362,14 +362,12 @@ async function createDemoExamples(
   const posSpecs = [
     {
       items: [
-        { name: "Telur Ayam 1 kg", qtyKg: "1.00" },
-        { name: "Telur Ayam 1/2 kg", qtyKg: "0.50" },
+        { name: "Telur Ayam", qtyKg: "1.50" },
       ],
     },
     {
       items: [
-        { name: "Telur Ayam 2 kg", qtyKg: "1.50" },
-        { name: "Telur Ayam 1/4 kg", qtyKg: "2.25" },
+        { name: "Telur Ayam", qtyKg: "3.75" },
       ],
     },
   ] as const;
@@ -411,7 +409,7 @@ async function createDemoExamples(
       customerPhone: "081234567810",
       shipAddress: "Jl. Contoh Demo No. 1, Purwodadi",
       customerNote: "Contoh pesanan demo",
-      item: { name: "Telur Ayam 3 kg", qtyKg: "1.00" },
+      item: { name: "Telur Ayam", qtyKg: "1.00" },
       actions: ["process", "ready", "complete"] as const,
     },
     {
@@ -420,7 +418,7 @@ async function createDemoExamples(
       customerPhone: "081234567811",
       shipAddress: "Jl. Contoh Demo No. 2, Purwodadi",
       customerNote: "Contoh pesanan demo transfer",
-      item: { name: "Telur Ayam 4 kg", qtyKg: "0.50" },
+      item: { name: "Telur Ayam", qtyKg: "0.50" },
       actions: ["mark_paid", "process", "ready", "complete"] as const,
     },
   ] as const;

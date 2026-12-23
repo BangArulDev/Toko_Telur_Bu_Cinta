@@ -42,9 +42,25 @@ test("pembatas percobaan menolak setelah batas dan pulih setelah waktunya lewat"
   assert.equal(isRateLimited(key, 2, 1000, 1000), false);
 });
 
+test("kuantitas pesanan yang tidak sah ditolak dengan pesan, bukan galat", async () => {
+  const { createOrderSchema } = await import("../src/lib/validation/order");
+  for (const qtyKg of ["0", "0.10", "0.30", "-1", "", "abc", null]) {
+    const result = createOrderSchema.safeParse({
+      items: [{ productId: "1", qtyKg }],
+      customerName: "Pembeli Uji",
+      customerPhone: PHONE,
+      shipAddress: "Jl. Uji Coba No. 1, Purwodadi",
+      paymentMethod: "cod",
+    });
+    assert.equal(result.success, false);
+    assert.match(result.error?.issues[0].message ?? "", /kelipatan 0,25 kg/);
+  }
+});
+
 describe("fitur lanjutan (database)", () => {
   const productIds: bigint[] = [];
   const userIds: string[] = [];
+  let orderCount = 0;
 
   async function db() {
     return (await import("../src/lib/db")).prisma;
@@ -88,9 +104,14 @@ describe("fitur lanjutan (database)", () => {
 
   async function order(
     productId: bigint,
-    options: { method?: "cod" | "bank_transfer"; seenPricePerKg?: string } = {},
+    options: {
+      method?: "cod" | "bank_transfer";
+      seenPricePerKg?: string;
+      customerNote?: string;
+    } = {},
   ) {
     const { createOnlineOrder } = await import("../src/lib/orders");
+    orderCount += 1;
     return createOnlineOrder(
       {
         items: [
@@ -99,7 +120,8 @@ describe("fitur lanjutan (database)", () => {
         customerName: "ZZ-TEST Pembeli",
         customerPhone: PHONE,
         shipAddress: "Jl. Uji Coba No. 1, Purwodadi",
-        customerNote: null,
+        // Berbeda tiap pesanan agar tidak dianggap kiriman ulang
+        customerNote: options.customerNote ?? `Uji ${orderCount}`,
         paymentMethod: options.method ?? "cod",
       },
       { counterScope: "zz-test-fitur", paymentSettings: PAYMENT_SETTINGS },
@@ -249,6 +271,192 @@ describe("fitur lanjutan (database)", () => {
     );
     assert.equal(tooLate.status, 409);
     assert.equal(await stockOf(product.id), "3.75");
+  });
+
+  test("kiriman ulang pesanan yang sama, termasuk serentak, hanya membuat satu pesanan", async () => {
+    const prisma = await db();
+    const product = await createProduct();
+    const send = (customerNote: string) => order(product.id, { customerNote });
+    const results = await Promise.all([send("ulang"), send("ulang")]);
+    results.push(await send("ulang"));
+    const numbers = results.map((r) => (r.kind === "ok" ? r.order.orderNo : r.kind));
+    assert.equal(new Set(numbers).size, 1);
+    assert.equal(await stockOf(product.id), "3.75");
+
+    const other = await send("beda");
+    assert.equal(other.kind === "ok" && other.order.orderNo !== numbers[0], true);
+    assert.equal(
+      await prisma.transaction_items.count({ where: { product_id: product.id } }),
+      2,
+    );
+  });
+
+  test("melacak pesanan yang baru lewat batas waktu langsung menampilkan kedaluwarsa", async () => {
+    const prisma = await db();
+    const { POST: track } = await import("../src/app/api/v1/orders/track/route");
+    const product = await createProduct();
+    for (let round = 0; round < 2; round += 1) {
+      const { orderNo } = await createdOrder(product.id);
+      await prisma.online_orders.update({
+        where: { order_no: orderNo },
+        data: { pay_before: new Date(Date.now() - 1000) },
+      });
+      const response = await track(post("/api/v1/orders/track", { orderNo, phone: PHONE }));
+      assert.equal((await response.json()).order.status, "expired");
+    }
+    assert.equal(await stockOf(product.id), "5.00");
+  });
+
+  test("gagal dikirim mengembalikan stok dan tidak masuk laporan", async () => {
+    const prisma = await db();
+    const { applyAdminOrderAction } = await import("../src/lib/admin-orders");
+    const product = await createProduct();
+    const { id, orderNo } = await createdOrder(product.id);
+    const act = (action: "process" | "ready" | "fail_delivery", reason?: string) =>
+      applyAdminOrderAction({ orderId: BigInt(id), action, reason, actorUserId: null });
+
+    await act("process");
+    assert.equal((await act("fail_delivery", "Ditolak")).kind, "invalid_transition");
+    await act("ready");
+    assert.equal((await act("fail_delivery")).kind, "invalid_transition");
+    assert.equal(await stockOf(product.id), "3.75");
+
+    const failed = await act("fail_delivery", "Pembeli menolak");
+    assert.equal(failed.kind, "ok");
+    if (failed.kind !== "ok") return;
+    assert.equal(failed.order.status, "cancelled");
+    assert.equal(failed.order.cancelReason, "Gagal dikirim: Pembeli menolak");
+    assert.equal(failed.order.paymentStatus, "failed");
+    assert.equal(await stockOf(product.id), "5.00");
+    assert.equal((await act("fail_delivery", "Pembeli menolak")).kind, "invalid_transition");
+    assert.equal(await stockOf(product.id), "5.00");
+
+    const saved = await prisma.online_orders.findUniqueOrThrow({
+      where: { order_no: orderNo },
+      include: { transactions: true },
+    });
+    assert.equal(saved.transactions.status, "void");
+    assert.equal(saved.transactions.sold_at, null);
+  });
+
+  test("dana baru tercatat kembali setelah admin memastikannya", async () => {
+    const { applyAdminOrderAction, countRefundDueOrders, listAdminOnlineOrders } =
+      await import("../src/lib/admin-orders");
+    const product = await createProduct();
+    const { id, orderNo } = await createdOrder(product.id, "bank_transfer");
+    const act = (action: "mark_paid" | "cancel" | "confirm_refund", reason?: string) =>
+      applyAdminOrderAction({ orderId: BigInt(id), action, reason, actorUserId: null });
+    const before = await countRefundDueOrders();
+
+    await act("mark_paid");
+    assert.equal((await act("confirm_refund")).kind, "invalid_transition");
+    const cancelled = await act("cancel", "Stok rusak");
+    assert.equal(cancelled.kind === "ok" && cancelled.order.paymentStatus, "paid");
+    assert.equal(await countRefundDueOrders(), before + 1);
+    const due = await listAdminOnlineOrders({ status: "refund_due", q: orderNo });
+    assert.deepEqual(due.map((item) => item.orderNo), [orderNo]);
+
+    const refunded = await act("confirm_refund");
+    assert.equal(refunded.kind === "ok" && refunded.order.paymentStatus, "refunded");
+    assert.equal(
+      refunded.kind === "ok" && refunded.order.history.at(-1)?.note,
+      "Dana sudah dikembalikan",
+    );
+    assert.equal(await countRefundDueOrders(), before);
+    assert.equal((await act("confirm_refund")).kind, "invalid_transition");
+    assert.equal(await stockOf(product.id), "5.00");
+
+    const unpaid = await createdOrder(product.id);
+    const refundUnpaid = async () =>
+      applyAdminOrderAction({
+        orderId: BigInt(unpaid.id),
+        action: "confirm_refund",
+        actorUserId: null,
+      });
+    await applyAdminOrderAction({
+      orderId: BigInt(unpaid.id),
+      action: "cancel",
+      reason: "Batal COD",
+      actorUserId: null,
+    });
+    assert.equal((await refundUnpaid()).kind, "invalid_transition");
+  });
+
+  test("pemeriksaan pesanan baru khusus admin dan tidak memperpanjang sesi", async () => {
+    const { GET } = await import("../src/app/api/v1/admin/orders/new/route");
+    const admin = await createUser("admin", "sandi-admin-uji");
+    const cashier = await createUser("cashier", "sandi-kasir-uji");
+    const get = (cookie: string) =>
+      GET(
+        new Request("http://localhost:3000/api/v1/admin/orders/new", {
+          headers: { cookie },
+        }),
+      );
+    const { cookie } = await login(admin.username, "sandi-admin-uji");
+    const first = await get(cookie);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("set-cookie"), null);
+    const before = await first.json();
+
+    const product = await createProduct();
+    const created = await createdOrder(product.id);
+    const after = await (await get(cookie)).json();
+    assert.equal(after.newCount, before.newCount + 1);
+    assert.equal(after.latestOrderId, created.id);
+
+    const cashierLogin = await login(cashier.username, "sandi-kasir-uji");
+    assert.equal((await get(cashierLogin.cookie)).status, 403);
+    assert.equal((await get("")).status, 401);
+  });
+
+  test("foto produk diunggah admin, tampil lewat alamat publik, dan terganti", async () => {
+    const prisma = await db();
+    const { PUT } = await import("../src/app/api/v1/products/[id]/photo/route");
+    const { GET } = await import("../src/app/foto-produk/[file]/route");
+    const { getSafeProductPhotoUrl } = await import("../src/lib/online-cart-client");
+    const admin = await createUser("admin", "sandi-admin-uji");
+    const cashier = await createUser("cashier", "sandi-kasir-uji");
+    const adminCookie = (await login(admin.username, "sandi-admin-uji")).cookie;
+    const cashierCookie = (await login(cashier.username, "sandi-kasir-uji")).cookie;
+    const product = await createProduct();
+    const upload = (body: Uint8Array<ArrayBuffer>, cookie = adminCookie, id = product.id) =>
+      PUT(
+        new Request(`http://localhost:3000/api/v1/products/${id}/photo`, {
+          method: "PUT",
+          headers: { cookie, origin: "http://localhost:3000" },
+          body,
+        }),
+        { params: Promise.resolve({ id: id.toString() }) },
+      );
+    const show = (url: string) =>
+      GET(new Request(`http://localhost:3000${url}`), {
+        params: Promise.resolve({ file: url.split("/").at(-1) ?? "" }),
+      });
+    const jpeg = (fill: number) => {
+      const bytes = new Uint8Array(500).fill(fill);
+      bytes.set([0xff, 0xd8, 0xff]);
+      return bytes;
+    };
+
+    assert.equal((await upload(jpeg(1), cashierCookie)).status, 403);
+    assert.equal((await upload(new TextEncoder().encode("<svg onload=alert(1)>"))).status, 400);
+    assert.equal((await upload(new Uint8Array(500 * 1024))).status, 413);
+    assert.equal((await upload(jpeg(1), adminCookie, BigInt("999999999"))).status, 404);
+
+    const firstUpload = await upload(jpeg(1));
+    assert.equal(firstUpload.status, 200);
+    const firstUrl = (await firstUpload.json()).item.photoUrl as string;
+    assert.equal(getSafeProductPhotoUrl(firstUrl), firstUrl);
+    const shown = await show(firstUrl);
+    assert.equal(shown.headers.get("content-type"), "image/jpeg");
+    assert.deepEqual(new Uint8Array(await shown.arrayBuffer()), jpeg(1));
+
+    const secondUrl = (await (await upload(jpeg(2))).json()).item.photoUrl as string;
+    assert.notEqual(secondUrl, firstUrl);
+    assert.equal((await show(firstUrl)).status, 404);
+    assert.equal((await show(secondUrl)).status, 200);
+    assert.equal(await prisma.product_photos.count({ where: { product_id: product.id } }), 1);
+    assert.equal((await show("/foto-produk/../../rahasia.jpg")).status, 404);
   });
 
   test("harga yang berubah sejak dilihat pembeli menolak pesanan tanpa mengurangi stok", async () => {

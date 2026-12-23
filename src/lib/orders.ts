@@ -14,6 +14,7 @@ import {
   parsePaymentMethodsSetting,
   type PaymentMethod,
 } from "./payment-methods";
+import { findDuplicateOrder } from "./order-duplicate";
 import { expireOverdueOrdersOnVisit } from "./order-expiry";
 import { calculatePosTotals } from "./pos-calc";
 import { getLowStockThresholdKg } from "./stocks";
@@ -189,6 +190,23 @@ export async function createOnlineOrder(
         // Kunci transaksi berdasarkan nomor telepon terformat agar batas 3 pending_payment tidak tembus serentak
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${normalizedPhone}))`;
 
+        const settingsRows: StoreSettingRow[] =
+          options?.paymentSettings ??
+          (await tx.store_settings.findMany({
+            where: {
+              key: { in: ["pay_deadline_hours", "bank_account", "payment_methods"] },
+            },
+            select: { key: true, value: true },
+          }));
+        const bankAccount = parseBankAccountSetting(settingsRows);
+
+        const duplicate = await findDuplicateOrder(
+          tx,
+          { ...params, customerPhone: normalizedPhone },
+          bankAccount,
+        );
+        if (duplicate) return { kind: "ok", order: duplicate };
+
         const pendingCount = await tx.online_orders.count({
           where: {
             customer_phone: normalizedPhone,
@@ -202,14 +220,6 @@ export async function createOnlineOrder(
           });
         }
 
-        const settingsRows: StoreSettingRow[] =
-          options?.paymentSettings ??
-          (await tx.store_settings.findMany({
-            where: {
-              key: { in: ["pay_deadline_hours", "bank_account", "payment_methods"] },
-            },
-            select: { key: true, value: true },
-          }));
         if (
           !resolveAvailablePaymentMethods(settingsRows).includes(
             params.paymentMethod,
@@ -330,7 +340,6 @@ export async function createOnlineOrder(
         }
 
         const payDeadlineHours = parsePayDeadlineHours(settingsRows);
-        const bankAccount = parseBankAccountSetting(settingsRows);
         const now = new Date();
         const payBefore = new Date(now.getTime() + payDeadlineHours * 60 * 60 * 1000);
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { StaffRole } from "@/lib/auth";
+import { NewOrderBadge } from "./new-order-badge";
 
 const ADMIN_LINKS = [
   { href: "/admin", label: "Dasbor" },
@@ -49,6 +50,7 @@ export function StaffNav({ role }: { role: StaffRole }) {
             }`}
           >
             {link.label}
+            {link.href === "/admin/pesanan" ? <NewOrderBadge /> : null}
           </Link>
         );
       })}

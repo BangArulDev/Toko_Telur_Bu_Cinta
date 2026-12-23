@@ -92,6 +92,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7, dan Pos
 > - `test` membuat data uji sementara lalu menghapusnya.
 > - `seed` menyetel ulang kata sandi `admin` dan `kasir`, serta harga dan status produk awal.
 > - `demo:reset` menghapus semua transaksi, pesanan, dan riwayat stok.
+> - Produk awal sekarang satu, yaitu "Telur Ayam". Di database lama, `demo:reset` meminta `seed` dijalankan dulu, dan tujuh produk lama perlu dinonaktifkan sendiri dari Kelola Produk.
 
 ## Menyiapkan demo
 
