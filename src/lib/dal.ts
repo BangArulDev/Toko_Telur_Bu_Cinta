@@ -6,12 +6,14 @@ import {
   type AuthenticatedStaffUser,
   buildSessionCookieOptions,
   FORBIDDEN_MESSAGE,
+  getPasswordVersion,
   getSessionTtlSeconds,
   isSameOriginRequest,
   isSecureRequest,
   isStaffRole,
   parseCookieValue,
   SESSION_COOKIE_NAME,
+  type SessionPayload,
   signSessionToken,
   type StaffRole,
   UNAUTHENTICATED_MESSAGE,
@@ -19,25 +21,35 @@ import {
 } from "./auth";
 import { prisma } from "./db";
 
-async function loadActiveUser(userId: string): Promise<AuthenticatedStaffUser | null> {
+type LoadedStaff = { user: AuthenticatedStaffUser; pv: string };
+
+async function loadActiveStaff(session: SessionPayload): Promise<LoadedStaff | null> {
   const user = await prisma.users.findUnique({
-    where: { id: userId },
+    where: { id: session.id },
     select: {
       id: true,
       name: true,
       username: true,
       role: true,
       is_active: true,
+      password_hash: true,
     },
   });
   if (!user || !user.is_active || !isStaffRole(user.role)) {
     return null;
   }
+  const pv = getPasswordVersion(user.password_hash);
+  if (session.pv !== undefined && session.pv !== pv) {
+    return null;
+  }
   return {
-    id: user.id,
-    name: user.name,
-    username: user.username,
-    role: user.role,
+    user: {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      role: user.role,
+    },
+    pv,
   };
 }
 
@@ -46,7 +58,7 @@ export const getVerifiedStaffSession = cache(async (): Promise<AuthenticatedStaf
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
   if (!session) return null;
-  return loadActiveUser(session.id);
+  return (await loadActiveStaff(session))?.user ?? null;
 });
 
 export async function requirePageRole(allowedRoles: StaffRole[]): Promise<
@@ -64,7 +76,7 @@ export async function requirePageRole(allowedRoles: StaffRole[]): Promise<
 }
 
 export type ApiAuthResult =
-  | { ok: true; user: AuthenticatedStaffUser }
+  | { ok: true; user: AuthenticatedStaffUser; pv: string }
   | { ok: false; response: NextResponse };
 
 export async function authorizeApiRequest(
@@ -83,8 +95,8 @@ export async function authorizeApiRequest(
     };
   }
 
-  const user = await loadActiveUser(session.id);
-  if (!user) {
+  const loaded = await loadActiveStaff(session);
+  if (!loaded) {
     return {
       ok: false,
       response: NextResponse.json(
@@ -94,6 +106,7 @@ export async function authorizeApiRequest(
     };
   }
 
+  const { user, pv } = loaded;
   if (!allowedRoles.includes(user.role)) {
     return {
       ok: false,
@@ -104,7 +117,7 @@ export async function authorizeApiRequest(
     };
   }
 
-  return { ok: true, user };
+  return { ok: true, user, pv };
 }
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -140,6 +153,7 @@ export async function withApiAuth(
     const refreshedToken = await signSessionToken({
       id: auth.user.id,
       role: auth.user.role,
+      pv: auth.pv,
     });
     response.cookies.set(
       SESSION_COOKIE_NAME,

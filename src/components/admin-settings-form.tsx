@@ -11,6 +11,10 @@ export function AdminSettingsForm({
   const [storeName, setStoreName] = useState(initialSettings.storeName);
   const [storeAddress, setStoreAddress] = useState(initialSettings.storeAddress);
   const [storePhone, setStorePhone] = useState(initialSettings.storePhone);
+  const [openingHours, setOpeningHours] = useState(initialSettings.openingHours);
+  const [payDeadlineHours, setPayDeadlineHours] = useState(
+    String(initialSettings.payDeadlineHours),
+  );
   const [bankName, setBankName] = useState(initialSettings.bankName);
   const [bankAccountNo, setBankAccountNo] = useState(
     initialSettings.bankAccountNo,
@@ -49,6 +53,8 @@ export function AdminSettingsForm({
           storeName,
           storeAddress,
           storePhone,
+          openingHours,
+          payDeadlineHours,
           bankName,
           bankAccountNo,
           bankAccountName,
@@ -77,6 +83,8 @@ export function AdminSettingsForm({
       setStoreName(data.settings.storeName);
       setStoreAddress(data.settings.storeAddress);
       setStorePhone(data.settings.storePhone);
+      setOpeningHours(data.settings.openingHours);
+      setPayDeadlineHours(String(data.settings.payDeadlineHours));
       setBankName(data.settings.bankName);
       setBankAccountNo(data.settings.bankAccountNo);
       setBankAccountName(data.settings.bankAccountName);
@@ -182,6 +190,28 @@ export function AdminSettingsForm({
             </p>
           ) : null}
         </div>
+
+        <div>
+          <label
+            htmlFor="openingHours"
+            className="block text-sm font-semibold text-primary"
+          >
+            Jam Buka
+          </label>
+          <input
+            id="openingHours"
+            type="text"
+            placeholder="Contoh: Setiap hari 07.00-17.00"
+            value={openingHours}
+            onChange={(event) => setOpeningHours(event.target.value)}
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+          />
+          {fieldErrors.openingHours ? (
+            <p className="mt-1 text-xs text-danger">
+              {fieldErrors.openingHours}
+            </p>
+          ) : null}
+        </div>
       </section>
 
       <fieldset className="space-y-3 border-t border-line pt-5">
@@ -213,6 +243,34 @@ export function AdminSettingsForm({
         {fieldErrors.paymentMethods ? (
           <p className="text-xs text-danger">{fieldErrors.paymentMethods}</p>
         ) : null}
+        <div className="max-w-xs">
+        <div>
+          <label
+            htmlFor="payDeadlineHours"
+            className="block text-sm font-semibold text-primary"
+          >
+            Batas Waktu Bayar atau Konfirmasi (jam)
+          </label>
+          <input
+            id="payDeadlineHours"
+            type="text"
+            inputMode="numeric"
+            required
+            value={payDeadlineHours}
+            onChange={(event) => setPayDeadlineHours(event.target.value)}
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+          />
+          {fieldErrors.payDeadlineHours ? (
+            <p className="mt-1 text-xs text-danger">
+              {fieldErrors.payDeadlineHours}
+            </p>
+          ) : null}
+        </div>
+        </div>
+        <p className="text-sm text-muted">
+          Pesanan yang belum dibayar atau diproses sampai batas ini ditutup
+          otomatis dan stoknya kembali. Berlaku untuk pesanan baru.
+        </p>
       </fieldset>
 
       <section className="space-y-4 border-t border-line pt-5">

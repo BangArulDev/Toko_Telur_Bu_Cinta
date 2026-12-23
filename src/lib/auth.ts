@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import { z } from "zod";
@@ -15,6 +16,8 @@ export type StaffRole = "admin" | "cashier";
 export type SessionPayload = {
   id: string;
   role: StaffRole;
+  /** Sidik kata sandi: sesi lama gugur begitu kata sandi diganti. */
+  pv?: string;
 };
 
 export type AuthenticatedStaffUser = {
@@ -59,7 +62,7 @@ export async function signSessionToken(
   const nowSeconds = Math.floor((options?.nowMs ?? Date.now()) / 1000);
   const ttlSeconds = getSessionTtlSeconds(options?.ttlMinutes);
 
-  return new SignJWT({ id: payload.id, role: payload.role })
+  return new SignJWT({ id: payload.id, role: payload.role, pv: payload.pv })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt(nowSeconds)
     .setExpirationTime(nowSeconds + ttlSeconds)
@@ -79,7 +82,9 @@ export async function verifySessionToken(
     if (typeof payload.id !== "string" || !payload.id || !isStaffRole(payload.role)) {
       return null;
     }
-    return { id: payload.id, role: payload.role };
+    return typeof payload.pv === "string"
+      ? { id: payload.id, role: payload.role, pv: payload.pv }
+      : { id: payload.id, role: payload.role };
   } catch {
     return null;
   }
@@ -87,6 +92,10 @@ export async function verifySessionToken(
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_COST);
+}
+
+export function getPasswordVersion(passwordHash: string): string {
+  return createHash("sha256").update(passwordHash).digest("base64url").slice(0, 16);
 }
 
 export async function verifyPassword(password: string, passwordHash: string): Promise<boolean> {

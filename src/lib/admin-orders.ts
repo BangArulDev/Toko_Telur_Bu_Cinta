@@ -1,12 +1,11 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { RELEASABLE_ORDER_INCLUDE, releaseOnlineOrder } from "./order-release";
 import {
   type AdminOrderAction,
   type AdminOrderStatusFilter,
 } from "./validation/admin-order";
-
-const ZERO_KG = new Decimal("0.00");
 
 export type AdminOrderItemDto = {
   id: string;
@@ -328,22 +327,7 @@ export async function applyAdminOrderAction(params: {
 
       const order = await tx.online_orders.findUniqueOrThrow({
         where: { id: params.orderId },
-        include: {
-          transactions: {
-            select: {
-              id: true,
-              status: true,
-              transaction_items: {
-                select: { product_id: true, qty_kg: true },
-                orderBy: { id: "asc" },
-              },
-              payments: {
-                select: { id: true, method: true, status: true, amount: true },
-                orderBy: { id: "asc" },
-              },
-            },
-          },
-        },
+        include: RELEASABLE_ORDER_INCLUDE,
       });
 
       const primaryPayment = order.transactions.payments[0] ?? null;
@@ -408,103 +392,27 @@ export async function applyAdminOrderAction(params: {
             },
           });
         }
-      } else if (params.action === "cancel") {
-        const qtyByProductId = new Map<string, Decimal>();
-        for (const item of order.transactions.transaction_items) {
-          const key = item.product_id.toString();
-          const current = qtyByProductId.get(key) ?? ZERO_KG;
-          qtyByProductId.set(key, current.plus(item.qty_kg.toString()));
-        }
-
-        const uniqueProductIds = Array.from(qtyByProductId.keys())
-          .map((id) => BigInt(id))
-          .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-
-        if (uniqueProductIds.length > 0) {
-          await tx.$queryRaw<{ product_id: bigint }[]>`
-            SELECT product_id FROM stocks
-            WHERE product_id IN (${Prisma.join(uniqueProductIds)})
-            ORDER BY product_id ASC
-            FOR UPDATE
-          `;
-
-          for (const pid of uniqueProductIds) {
-            const restoreQtyStr = qtyByProductId.get(pid.toString())!.toFixed(2);
-            const updatedRows = await tx.$queryRaw<{ qty_after_kg: string }[]>`
-              UPDATE stocks
-              SET qty_kg = qty_kg + CAST(${restoreQtyStr} AS NUMERIC(12,2))
-              WHERE product_id = ${pid}
-              RETURNING qty_kg::text AS qty_after_kg
-            `;
-            const qtyAfterStr =
-              updatedRows.length > 0
-                ? new Decimal(updatedRows[0].qty_after_kg).toFixed(2)
-                : restoreQtyStr;
-
-            await tx.stock_movements.create({
-              data: {
-                product_id: pid,
-                type: "release",
-                delta_kg: new Prisma.Decimal(restoreQtyStr),
-                qty_after_kg: new Prisma.Decimal(qtyAfterStr),
-                ref_type: "online_order_cancel",
-                ref_id: order.transaction_id,
-                reason: trimmedReason,
-                actor_id: params.actorUserId,
-              },
-            });
-          }
-        }
-
-        await tx.online_orders.update({
-          where: { id: order.id },
-          data: {
-            status: nextStatus,
-            cancel_reason: trimmedReason,
-          },
-        });
-
-        await tx.transactions.update({
-          where: { id: order.transaction_id },
-          data: {
-            status: "void",
-            sold_at: null,
-            void_reason: trimmedReason,
-            voided_by: params.actorUserId,
-            voided_at: now,
-          },
-        });
-
-        if (primaryPayment) {
-          if (primaryPayment.status === "pending") {
-            await tx.payments.update({
-              where: { id: primaryPayment.id },
-              data: { status: "failed" },
-            });
-          } else if (primaryPayment.status === "paid") {
-            await tx.payments.update({
-              where: { id: primaryPayment.id },
-              data: {
-                status: "refunded",
-                refunded_amount: primaryPayment.amount,
-                refunded_at: now,
-                refund_note: trimmedReason,
-              },
-            });
-          }
-        }
       }
 
-      await tx.order_status_history.create({
-        data: {
-          order_id: order.id,
-          from_status: previousStatus,
-          to_status: nextStatus,
-          actor_id: params.actorUserId,
-          actor_type: "admin",
-          note: params.action === "cancel" ? trimmedReason : null,
-        },
-      });
+      if (params.action === "cancel") {
+        await releaseOnlineOrder(tx, {
+          order,
+          nextStatus: "cancelled",
+          reason: trimmedReason ?? "",
+          actorUserId: params.actorUserId,
+          actorType: "admin",
+        });
+      } else {
+        await tx.order_status_history.create({
+          data: {
+            order_id: order.id,
+            from_status: previousStatus,
+            to_status: nextStatus,
+            actor_id: params.actorUserId,
+            actor_type: "admin",
+          },
+        });
+      }
 
       const refreshed = await tx.online_orders.findUniqueOrThrow({
         where: { id: order.id },

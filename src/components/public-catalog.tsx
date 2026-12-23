@@ -2,7 +2,7 @@
 
 import Decimal from "decimal.js";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { formatKgValue, formatRupiah } from "@/lib/format";
 import {
   MIN_ONLINE_QTY_KG,
@@ -14,12 +14,28 @@ import {
 } from "@/lib/online-cart-client";
 import { calculatePosTotals } from "@/lib/pos-calc";
 import { useOnlineCart } from "./use-online-cart";
+import { useVisiblePolling } from "./use-visible-polling";
+
+const STOCK_REFRESH_MS = 4000;
 
 export function PublicCatalog({
   initialProducts,
 }: {
   initialProducts: PublicProductDto[];
 }) {
+  const [products, setProducts] = useState(initialProducts);
+  const refreshProducts = useCallback(async () => {
+    try {
+      const response = await fetch("/api/v1/catalog", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await response.json()) as { products?: PublicProductDto[] };
+      if (Array.isArray(data.products)) setProducts(data.products);
+    } catch {
+      // Data terakhir tetap tampil; percobaan berikutnya memperbaruinya
+    }
+  }, []);
+  useVisiblePolling(refreshProducts, STOCK_REFRESH_MS);
+
   const { items: cartItems, ready } = useOnlineCart();
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null,
@@ -79,7 +95,7 @@ export function PublicCatalog({
         </div>
       ) : null}
 
-      {initialProducts.length === 0 ? (
+      {products.length === 0 ? (
         <section className="rounded-xl border border-line bg-paper p-8 text-center">
           <h2 className="text-lg font-serif font-medium text-primary">
             Produk belum tersedia
@@ -93,7 +109,7 @@ export function PublicCatalog({
           aria-label="Daftar produk telur"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {initialProducts.map((product) => {
+          {products.map((product) => {
             const stockDec = new Decimal(product.qtyKg);
             const isOutOfStock = stockDec.lessThan(MIN_ONLINE_QTY_KG);
             const inCartQty = cartQtyByProductId.get(product.id);
@@ -153,12 +169,16 @@ export function PublicCatalog({
                     </p>
                     <p
                       className={`text-xs font-semibold ${
-                        isOutOfStock ? "text-danger" : "text-soft"
+                        isOutOfStock
+                          ? "text-danger"
+                          : product.isLowStock
+                            ? "text-[#8A5300]"
+                            : "text-soft"
                       }`}
                     >
                       {isOutOfStock
                         ? "Habis"
-                        : `Stok: ${formatKgValue(product.qtyKg)} kg`}
+                        : `${product.isLowStock ? "Stok terbatas" : "Tersedia"}: ${formatKgValue(product.qtyKg)} kg`}
                     </p>
                   </div>
 

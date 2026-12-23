@@ -215,7 +215,7 @@ export function AdminReportCharts({
     : `30 hari terakhir (${charts.daily.fromYmd} s.d. ${charts.daily.toYmd}, WIB)`;
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 print:hidden">
       <SalesBarChartCard
         title="Grafik Harian"
         subtitle={dailySubtitle}
@@ -229,6 +229,22 @@ export function AdminReportCharts({
         subtitle={`${charts.monthly.fromYm} s.d. ${charts.monthly.toYm} (WIB)`}
         periodColumnLabel="Bulan"
         items={charts.monthly.items}
+        xLabelStep={1}
+      />
+
+      <SalesBarChartCard
+        title="Grafik Mingguan (12 Minggu Terakhir)"
+        subtitle="Tiap minggu dimulai hari Senin (WIB)"
+        periodColumnLabel="Minggu mulai"
+        items={charts.weekly.items}
+        xLabelStep={1}
+      />
+
+      <SalesBarChartCard
+        title="Grafik Tahunan"
+        subtitle={`${charts.yearly.fromYear} s.d. ${charts.yearly.toYear} (WIB)`}
+        periodColumnLabel="Tahun"
+        items={charts.yearly.items}
         xLabelStep={1}
       />
     </div>

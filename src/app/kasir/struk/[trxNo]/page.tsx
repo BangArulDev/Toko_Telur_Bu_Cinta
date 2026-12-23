@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminForbidden } from "@/components/admin-forbidden";
 import { PrintReceiptButton } from "@/components/print-receipt-button";
+import { VoidTransactionForm } from "@/components/void-transaction-form";
 import { requirePageRole } from "@/lib/dal";
 import {
   formatDateTimeJakarta,
@@ -66,6 +67,14 @@ async function ReceiptContent({
       </nav>
 
       <article className="mx-auto w-full max-w-md rounded-xl border border-line bg-white p-5 text-ink sm:p-7">
+        {receipt.status === "void" ? (
+          <p className="mb-4 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-center text-sm font-bold text-danger">
+            DIBATALKAN
+            {receipt.voidReason ? (
+              <span className="block font-normal">{receipt.voidReason}</span>
+            ) : null}
+          </p>
+        ) : null}
         {hasStoreHeader ? (
           <header className="border-b border-dashed border-edge pb-4 text-center">
             {receipt.store.name ? (
@@ -172,6 +181,12 @@ async function ReceiptContent({
           </div>
         </dl>
       </article>
+
+      {access.user.role === "admin" &&
+      receipt.source === "pos" &&
+      receipt.status === "completed" ? (
+        <VoidTransactionForm trxNo={receipt.trxNo} />
+      ) : null}
     </main>
   );
 }

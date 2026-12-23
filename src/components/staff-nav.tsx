@@ -11,6 +11,7 @@ const ADMIN_LINKS = [
   { href: "/admin/stok", label: "Stok" },
   { href: "/admin/laporan", label: "Laporan" },
   { href: "/admin/pengaturan", label: "Pengaturan" },
+  { href: "/admin/akun", label: "Akun" },
 ];
 
 const CASHIER_LINKS = [
@@ -31,7 +32,7 @@ export function StaffNav({ role }: { role: StaffRole }) {
     <nav
       aria-label="Menu staf"
       className={`grid gap-1 lg:flex lg:flex-col lg:gap-2 ${
-        role === "admin" ? "grid-cols-4" : "grid-cols-2"
+        role === "admin" ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2"
       }`}
     >
       {links.map((link) => {

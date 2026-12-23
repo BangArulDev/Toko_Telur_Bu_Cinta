@@ -307,6 +307,7 @@ export type PosReceiptDto = {
   trxNo: string;
   source: string;
   status: string;
+  voidReason: string | null;
   soldAt: string;
   cashierName: string;
   store: StoreReceiptProfile;
@@ -322,6 +323,7 @@ export type PosReceiptDto = {
 export type PosHistoryItemDto = {
   id: string;
   trxNo: string;
+  isVoid: boolean;
   soldAt: string;
   total: string;
   cashierName: string;
@@ -393,6 +395,7 @@ export async function getPosReceiptByTrxNo(
         status: true,
         sold_at: true,
         created_at: true,
+        void_reason: true,
         shipping_fee: true,
         total: true,
         paid_amount: true,
@@ -454,6 +457,7 @@ export async function getPosReceiptByTrxNo(
     trxNo: trx.trx_no,
     source: trx.source,
     status: trx.status,
+    voidReason: trx.void_reason,
     soldAt: (trx.sold_at ?? trx.created_at).toISOString(),
     cashierName: trx.users_transactions_cashier_idTousers?.name ?? "",
     store,
@@ -489,18 +493,25 @@ export function getJakartaDayRange(now: Date = new Date()): {
   return { ymd, start, end };
 }
 
+/** Transaksi yang lebih lama dibuka lewat Laporan. */
+export const MAX_HISTORY_ROWS = 200;
+
 export async function listPosTransactionHistory(
   params: { role: StaffRole; now?: Date },
   db: typeof prisma = prisma,
 ): Promise<PosHistoryItemDto[]> {
   const where: Prisma.transactionsWhereInput = {
     source: "pos",
-    status: "completed",
+    status: { in: ["completed", "void"] },
   };
 
   if (params.role === "cashier") {
     const { start, end } = getJakartaDayRange(params.now);
-    where.sold_at = { gte: start, lt: end };
+    // sold_at kosong pada transaksi yang dibatalkan, jadi pakai waktu dibuat
+    where.OR = [
+      { sold_at: { gte: start, lt: end } },
+      { status: "void", created_at: { gte: start, lt: end } },
+    ];
   }
 
   const rows = await db.transactions.findMany({
@@ -508,6 +519,7 @@ export async function listPosTransactionHistory(
     select: {
       id: true,
       trx_no: true,
+      status: true,
       sold_at: true,
       created_at: true,
       total: true,
@@ -515,12 +527,14 @@ export async function listPosTransactionHistory(
         select: { name: true },
       },
     },
-    orderBy: [{ sold_at: "desc" }, { id: "desc" }],
+    orderBy: [{ created_at: "desc" }, { id: "desc" }],
+    take: MAX_HISTORY_ROWS,
   });
 
   return rows.map((row) => ({
     id: row.id.toString(),
     trxNo: row.trx_no,
+    isVoid: row.status === "void",
     soldAt: (row.sold_at ?? row.created_at).toISOString(),
     total: new Decimal(row.total.toString()).toFixed(0),
     cashierName: row.users_transactions_cashier_idTousers?.name ?? "",

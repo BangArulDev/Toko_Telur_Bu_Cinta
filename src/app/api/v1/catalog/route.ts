@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
+import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
 import {
   getAvailablePaymentMethods,
-  listPublicCatalogForCart,
+  listPublicActiveProducts,
 } from "@/lib/orders";
 
 export async function GET() {
+  await expireOverdueOrdersOnVisit();
   const [products, paymentMethods] = await Promise.all([
-    listPublicCatalogForCart(),
+    listPublicActiveProducts(),
     getAvailablePaymentMethods(),
   ]);
   return NextResponse.json(

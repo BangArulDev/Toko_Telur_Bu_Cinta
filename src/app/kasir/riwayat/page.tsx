@@ -4,7 +4,7 @@ import { AdminForbidden } from "@/components/admin-forbidden";
 import { StaffPageHeader } from "@/components/staff-page-header";
 import { requirePageRole } from "@/lib/dal";
 import { formatDateTimeJakarta, formatRupiah, formatTimeJakarta } from "@/lib/format";
-import { listPosTransactionHistory } from "@/lib/pos";
+import { listPosTransactionHistory, MAX_HISTORY_ROWS } from "@/lib/pos";
 
 async function CashierHistoryContent() {
   const access = await requirePageRole(["cashier", "admin"]);
@@ -21,6 +21,13 @@ async function CashierHistoryContent() {
         eyebrow={isAdmin ? "Admin · Semua transaksi" : "Kasir · Hari ini"}
         title={isAdmin ? "Riwayat Transaksi Kasir" : "Riwayat Transaksi Hari Ini"}
       />
+
+      {isAdmin && transactions.length >= MAX_HISTORY_ROWS ? (
+        <p className="text-sm text-muted">
+          Menampilkan {MAX_HISTORY_ROWS} transaksi terbaru. Transaksi yang lebih
+          lama bisa dibuka dari Laporan.
+        </p>
+      ) : null}
 
       <section className="rounded-xl border border-line bg-paper p-4 sm:p-6">
         {transactions.length === 0 ? (
@@ -41,6 +48,11 @@ async function CashierHistoryContent() {
                     <div>
                       <p className="font-mono text-sm font-bold text-ink">
                         {trx.trxNo}
+                        {trx.isVoid ? (
+                          <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 font-sans text-xs font-semibold text-danger">
+                            Dibatalkan
+                          </span>
+                        ) : null}
                       </p>
                       <p className="mt-0.5 text-xs text-muted">
                         {isAdmin
@@ -79,6 +91,11 @@ async function CashierHistoryContent() {
                     <tr key={trx.id} className="hover:bg-tint">
                       <td className="py-3 pr-4 font-mono font-semibold text-ink">
                         {trx.trxNo}
+                        {trx.isVoid ? (
+                          <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 font-sans text-xs font-semibold text-danger">
+                            Dibatalkan
+                          </span>
+                        ) : null}
                       </td>
                       <td className="py-3 pr-4 text-soft">
                         {isAdmin

@@ -6,6 +6,7 @@ import { StaffPageHeader } from "@/components/staff-page-header";
 import { countNewOnlineOrders } from "@/lib/admin-orders";
 import { requirePageRole } from "@/lib/dal";
 import { formatKg } from "@/lib/format";
+import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
 import { listAdminStocks } from "@/lib/stocks";
 
 const MAX_LOW_STOCK_SHOWN = 5;
@@ -17,6 +18,7 @@ async function AdminContent() {
     return <AdminForbidden />;
   }
 
+  await expireOverdueOrdersOnVisit();
   const [newOrderCount, { items: lowStocks }] = await Promise.all([
     countNewOnlineOrders(),
     listAdminStocks({ lowOnly: true }),

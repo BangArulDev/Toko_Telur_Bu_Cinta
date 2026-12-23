@@ -89,6 +89,7 @@ export function PublicCheckoutForm() {
       items: items.map((item) => ({
         productId: item.productId,
         qtyKg: item.qtyKg,
+        seenPricePerKg: item.pricePerKg,
       })),
       customerName,
       customerPhone,
@@ -136,7 +137,10 @@ export function PublicCheckoutForm() {
           data?.error?.message ??
             "Pesanan gagal dikirim. Silakan periksa kembali data Anda atau coba lagi.",
         );
-        if (data?.error?.code === "PAYMENT_METHOD_UNAVAILABLE") {
+        if (
+          data?.error?.code === "PAYMENT_METHOD_UNAVAILABLE" ||
+          data?.error?.code === "PRICE_CHANGED"
+        ) {
           void reloadCatalog();
         }
         return;
