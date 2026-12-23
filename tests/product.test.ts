@@ -163,11 +163,15 @@ test("format Rupiah, kg, dan toAdminProductDto memakai Decimal dua desimal tanpa
     is_active: true,
     created_at: now,
     updated_at: now,
-    stocks: { qty_kg: new Prisma.Decimal("12.5") },
+    stocks: {
+      qty_kg: new Prisma.Decimal("12.5"),
+      threshold_kg: new Prisma.Decimal("15"),
+    },
     _count: { transaction_items: 2 },
     stock_movements: [],
   });
   assert.equal(dtoWithStock.qtyKg, "12.50");
+  assert.equal(dtoWithStock.thresholdKg, "15.00");
   assert.equal(dtoWithStock.hasTransactions, true);
   assert.equal(dtoWithStock.canDelete, false);
 
@@ -182,13 +186,14 @@ test("format Rupiah, kg, dan toAdminProductDto memakai Decimal dua desimal tanpa
     is_active: true,
     created_at: now,
     updated_at: now,
-    stocks: { qty_kg: new Prisma.Decimal("10.00") },
+    stocks: { qty_kg: new Prisma.Decimal("10.00"), threshold_kg: null },
     _count: { transaction_items: 0 },
     stock_movements: [
       { id: BigInt(1), type: "restock", ref_type: "initial_stock", reason: "Stok awal produk" },
     ],
   });
   assert.equal(dtoInitialOnly.canDelete, true);
+  assert.equal(dtoInitialOnly.thresholdKg, null);
 
   assert.equal(
     canHardDeleteProduct({
@@ -306,7 +311,7 @@ test("deleteOrDeactivateProduct menangkap galat foreign key (P2003) lalu menonak
           is_active: false,
           created_at: now,
           updated_at: now,
-          stocks: { qty_kg: new Prisma.Decimal("5.00") },
+          stocks: { qty_kg: new Prisma.Decimal("5.00"), threshold_kg: null },
           _count: { transaction_items: 0 },
           stock_movements: [],
         };

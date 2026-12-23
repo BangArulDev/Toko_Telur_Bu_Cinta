@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { formatKg, formatRupiah } from "@/lib/format";
+import { isLowStock } from "@/lib/low-stock";
 import type { AdminProductDto } from "@/lib/products";
 import {
   createProductSchema,
@@ -53,8 +54,10 @@ function toFormValues(product: AdminProductDto): FormValues {
 
 export function AdminProductsManager({
   initialProducts,
+  globalThresholdKg,
 }: {
   initialProducts: AdminProductDto[];
+  globalThresholdKg: string;
 }) {
   const [products, setProducts] = useState<AdminProductDto[]>(initialProducts);
   const [searchQuery, setSearchQuery] = useState("");
@@ -513,7 +516,14 @@ export function AdminProductsManager({
                     )}
                   </td>
                   <td className="px-4 py-3.5 font-medium text-[#3B2415]">
-                    {formatKg(product.qtyKg)}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{formatKg(product.qtyKg)}</span>
+                      {isLowStock(product, globalThresholdKg) ? (
+                        <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                          Stok sedikit
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="px-4 py-3.5">
                     <span

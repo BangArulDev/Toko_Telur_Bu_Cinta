@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { isLowStock } from "./low-stock";
 
 export const DEFAULT_LOW_STOCK_THRESHOLD_KG = new Decimal("5.00");
 const ZERO_DECIMAL = new Decimal("0.00");
@@ -82,14 +83,20 @@ export function toAdminStockDto(
     ? new Decimal(row.stocks.threshold_kg.toString())
     : globalThreshold;
 
+  const qtyKg = qtyDecimal.toFixed(2);
+  const thresholdKg = thresholdDecimal.toFixed(2);
+
   return {
     productId: row.id.toString(),
     name: row.name,
     category: row.category,
     isActive: row.is_active,
-    qtyKg: qtyDecimal.toFixed(2),
-    thresholdKg: thresholdDecimal.toFixed(2),
-    isLowStock: row.is_active && qtyDecimal.lessThanOrEqualTo(thresholdDecimal),
+    qtyKg,
+    thresholdKg,
+    isLowStock: isLowStock(
+      { isActive: row.is_active, qtyKg, thresholdKg },
+      thresholdKg,
+    ),
     updatedAt: (row.stocks?.updated_at ?? row.updated_at).toISOString(),
   };
 }
