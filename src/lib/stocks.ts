@@ -1,7 +1,6 @@
 import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { DEFAULT_SET_STOCK_REASON } from "./validation/stock";
 
 export const DEFAULT_LOW_STOCK_THRESHOLD_KG = new Decimal("5.00");
 const ZERO_DECIMAL = new Decimal("0.00");
@@ -345,10 +344,9 @@ export type SetStockToTargetResult =
 export async function setStockToTarget(params: {
   productId: bigint;
   targetQtyKg: string;
-  reason?: string | null;
+  reason: string;
   actorUserId: string | null;
 }): Promise<SetStockToTargetResult> {
-  const effectiveReason = params.reason?.trim() || DEFAULT_SET_STOCK_REASON;
   const targetDec = new Decimal(params.targetQtyKg).toDecimalPlaces(
     2,
     Decimal.ROUND_HALF_UP,
@@ -398,7 +396,7 @@ export async function setStockToTarget(params: {
           delta_kg: new Prisma.Decimal(deltaStr),
           qty_after_kg: new Prisma.Decimal(qtyAfterStr),
           ref_type: "manual_adjustment",
-          reason: effectiveReason,
+          reason: params.reason,
           actor_id: params.actorUserId,
         },
         select: {
