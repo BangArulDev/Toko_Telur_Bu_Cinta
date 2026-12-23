@@ -60,6 +60,7 @@ test("kuantitas pesanan yang tidak sah ditolak dengan pesan, bukan galat", async
 describe("fitur lanjutan (database)", () => {
   const productIds: bigint[] = [];
   const userIds: string[] = [];
+  const posRequestIds: string[] = [];
   let orderCount = 0;
 
   async function db() {
@@ -164,6 +165,7 @@ describe("fitur lanjutan (database)", () => {
         OR: [
           { user_id: { in: userIds } },
           { entity: "users", entity_id: { in: userIds } },
+          { entity: "pos_request", entity_id: { in: posRequestIds } },
         ],
       },
     });
@@ -171,6 +173,7 @@ describe("fitur lanjutan (database)", () => {
     await prisma.users.deleteMany({ where: { id: { in: userIds } } });
     productIds.length = 0;
     userIds.length = 0;
+    posRequestIds.length = 0;
   });
 
   after(async () => {
@@ -457,6 +460,75 @@ describe("fitur lanjutan (database)", () => {
     assert.equal((await show(secondUrl)).status, 200);
     assert.equal(await prisma.product_photos.count({ where: { product_id: product.id } }), 1);
     assert.equal((await show("/foto-produk/../../rahasia.jpg")).status, 404);
+  });
+
+  test("daftar pesanan dibatasi per halaman dan label COD untuk staf benar", async () => {
+    const { listAdminOrderPage } = await import("../src/lib/admin-orders");
+    const { parseOrderLimit } = await import("../src/lib/validation/admin-order");
+    const { getStaffOrderStatusLabel } = await import("../src/lib/order-status");
+    const product = await createProduct();
+    const orderNos: string[] = [];
+    for (let i = 0; i < 3; i += 1) orderNos.unshift((await createdOrder(product.id)).orderNo);
+
+    const q = "ZZ-TEST Pembeli";
+    const firstPage = await listAdminOrderPage({ q, limit: 2 });
+    assert.deepEqual(firstPage.orders.map((o) => o.orderNo), orderNos.slice(0, 2));
+    assert.equal(firstPage.hasMore, true);
+    const all = await listAdminOrderPage({ q, limit: 3 });
+    assert.deepEqual(all.orders.map((o) => o.orderNo), orderNos);
+    assert.equal(all.hasMore, false);
+
+    for (const raw of [null, "", "0", "-5", "abc", "1.5"]) assert.equal(parseOrderLimit(raw), 50);
+    assert.equal(parseOrderLimit("100"), 100);
+    assert.equal(parseOrderLimit("999999"), 1000);
+
+    assert.equal(getStaffOrderStatusLabel("pending_payment", "cod"), "Menunggu Diproses");
+    assert.equal(
+      getStaffOrderStatusLabel("pending_payment", "bank_transfer"),
+      "Menunggu Pembayaran",
+    );
+  });
+
+  test("kiriman ulang transaksi kasir, termasuk serentak, hanya tercatat sekali", async () => {
+    const { createPosTransaction } = await import("../src/lib/pos");
+    const { listRecentAuditLogs } = await import("../src/lib/audit");
+    const { getTodaySalesSummary } = await import("../src/lib/reports");
+    const product = await createProduct();
+    const cashier = await createUser("cashier", "sandi-kasir-uji");
+    const other = await createUser("cashier", "sandi-kasir-uji");
+    const before = await getTodaySalesSummary();
+    const sell = (requestId?: string, cashierUserId = cashier.id) =>
+      createPosTransaction({
+        items: [{ productId: product.id, qtyKg: "0.50" }],
+        paidAmount: "20000",
+        cashierUserId,
+        requestId,
+      });
+
+    const requestId = randomUUID();
+    const nextRequestId = randomUUID();
+    posRequestIds.push(requestId, nextRequestId);
+    const results = await Promise.all([sell(requestId), sell(requestId)]);
+    results.push(await sell(requestId));
+    const summaries = results.map((r) => {
+      assert.equal(r.kind, "ok");
+      return r.kind === "ok" ? r.summary : null;
+    });
+    assert.deepEqual(summaries[1], summaries[0]);
+    assert.deepEqual(summaries[2], summaries[0]);
+    assert.equal(await stockOf(product.id), "4.50");
+
+    // Penjualan lain dengan isi yang sama tetap tercatat
+    for (const again of [await sell(nextRequestId), await sell(), await sell(requestId, other.id)]) {
+      assert.equal(again.kind, "ok");
+      if (again.kind === "ok") assert.notEqual(again.summary.trxNo, summaries[0]?.trxNo);
+    }
+    assert.equal(await stockOf(product.id), "3.00");
+
+    const today = await getTodaySalesSummary();
+    assert.equal(today.transactionCount - before.transactionCount, 4);
+    assert.equal(Number(today.revenue) - Number(before.revenue), 60000);
+    assert.ok((await listRecentAuditLogs()).every((log) => log.label !== "pos.request"));
   });
 
   test("harga yang berubah sejak dilihat pembeli menolak pesanan tanpa mengurangi stok", async () => {

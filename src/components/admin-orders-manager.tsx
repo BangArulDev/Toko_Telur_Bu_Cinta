@@ -9,14 +9,21 @@ import {
   formatRupiahUpToTwoDecimals,
 } from "@/lib/format";
 import {
+  ADMIN_ORDER_PAGE_SIZE,
   type AdminOrderAction,
   type AdminOrderStatusFilter,
 } from "@/lib/validation/admin-order";
-import { ORDER_STATUS_LABELS as STATUS_LABELS } from "@/lib/order-status";
+import { getStaffOrderStatusLabel } from "@/lib/order-status";
 import { ORDERS_CHANGED_EVENT } from "./new-order-badge";
 import { useVisiblePolling } from "./use-visible-polling";
 
 const ORDER_REFRESH_MS = 15000;
+
+/** Nomor pembeli sudah tersimpan dalam format 62… seperti yang diminta wa.me. */
+function buildWhatsAppUrl(order: { customerPhone: string; orderNo: string }): string {
+  const text = `Halo, kami dari Toko Telur Bu Cinta ingin menghubungi Anda tentang pesanan ${order.orderNo}.`;
+  return `https://wa.me/${order.customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: "Menunggu",
@@ -27,7 +34,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 const FILTER_OPTIONS: Array<{ value: AdminOrderStatusFilter; label: string }> = [
   { value: "all", label: "Semua Status" },
-  { value: "pending_payment", label: "Menunggu Pembayaran" },
+  { value: "pending_payment", label: "Pesanan Baru" },
   { value: "paid", label: "Sudah Dibayar" },
   { value: "processing", label: "Diproses" },
   { value: "ready", label: "Siap / Dikirim" },
@@ -128,10 +135,12 @@ export function AdminOrdersManager({
   initialOrders,
   initialNewCount,
   initialRefundDueCount,
+  initialHasMore,
 }: {
   initialOrders: AdminOrderDetailDto[];
   initialNewCount: number;
   initialRefundDueCount: number;
+  initialHasMore: boolean;
 }) {
   const [orders, setOrders] = useState<AdminOrderDetailDto[]>(initialOrders);
   const [newCount, setNewCount] = useState<number>(initialNewCount);
@@ -143,6 +152,8 @@ export function AdminOrdersManager({
   );
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const limitRef = useRef(ADMIN_ORDER_PAGE_SIZE);
   const listAbortRef = useRef<AbortController | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [submittingAction, setSubmittingAction] = useState(false);
@@ -172,6 +183,7 @@ export function AdminOrdersManager({
         const params = new URLSearchParams();
         if (nextFilter !== "all") params.set("status", nextFilter);
         if (nextSearch) params.set("q", nextSearch);
+        params.set("limit", String(limitRef.current));
         const response = await fetch(`/api/v1/admin/orders?${params}`, {
           method: "GET",
           cache: "no-store",
@@ -181,6 +193,7 @@ export function AdminOrdersManager({
           orders?: AdminOrderDetailDto[];
           newCount?: number;
           refundDueCount?: number;
+          hasMore?: boolean;
           error?: { message?: string };
         } | null;
         if (controller.signal.aborted) return;
@@ -195,6 +208,7 @@ export function AdminOrdersManager({
         }
 
         setOrders(data.orders);
+        setHasMore(data.hasMore === true);
         if (typeof data.newCount === "number") {
           setNewCount(data.newCount);
         }
@@ -229,6 +243,7 @@ export function AdminOrdersManager({
 
   async function handleFilterChange(nextFilter: AdminOrderStatusFilter) {
     setStatusFilter(nextFilter);
+    limitRef.current = ADMIN_ORDER_PAGE_SIZE;
     setCancelMode(false);
     setCancelReason("");
     setNotice(null);
@@ -239,6 +254,7 @@ export function AdminOrdersManager({
     const trimmed = nextSearch.trim();
     setSearchInput(trimmed);
     setAppliedSearch(trimmed);
+    limitRef.current = ADMIN_ORDER_PAGE_SIZE;
     setCancelMode(false);
     setCancelReason("");
     setNotice(null);
@@ -288,7 +304,7 @@ export function AdminOrdersManager({
           action === "confirm_refund"
             ? `Pengembalian dana pesanan ${data.order.orderNo} sudah dicatat.`
             : `Status pesanan ${data.order.orderNo} berhasil diperbarui menjadi ${
-                STATUS_LABELS[data.order.status] ?? data.order.status
+                getStaffOrderStatusLabel(data.order.status, data.order.paymentMethod)
               }.`,
       });
       setSelectedOrderId(data.order.id);
@@ -435,7 +451,7 @@ export function AdminOrdersManager({
                         order.status,
                       )}`}
                     >
-                      {STATUS_LABELS[order.status] ?? order.status}
+                      {getStaffOrderStatusLabel(order.status, order.paymentMethod)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm font-semibold text-ink">
@@ -455,6 +471,19 @@ export function AdminOrdersManager({
                 </button>
               );
             })}
+            {hasMore ? (
+              <button
+                type="button"
+                disabled={loadingList}
+                onClick={() => {
+                  limitRef.current += ADMIN_ORDER_PAGE_SIZE;
+                  void fetchOrders(statusFilter, appliedSearch);
+                }}
+                className="rounded-md border border-edge bg-white px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-sage disabled:opacity-50"
+              >
+                {loadingList ? "Memuat..." : "Tampilkan lebih banyak"}
+              </button>
+            ) : null}
           </section>
 
           {selectedOrder ? (
@@ -479,7 +508,10 @@ export function AdminOrdersManager({
                     selectedOrder.status,
                   )}`}
                 >
-                  {STATUS_LABELS[selectedOrder.status] ?? selectedOrder.status}
+                  {getStaffOrderStatusLabel(
+                    selectedOrder.status,
+                    selectedOrder.paymentMethod,
+                  )}
                 </span>
               </div>
 
@@ -494,6 +526,16 @@ export function AdminOrdersManager({
                   <dt className="text-xs text-muted">Nomor Telepon</dt>
                   <dd className="font-mono font-semibold text-ink">
                     {selectedOrder.customerPhone}
+                  </dd>
+                  <dd className="mt-1.5">
+                    <a
+                      href={buildWhatsAppUrl(selectedOrder)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-sage"
+                    >
+                      Chat WhatsApp
+                    </a>
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
@@ -673,9 +715,9 @@ export function AdminOrdersManager({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-primary">
                           {item.fromStatus
-                            ? `${STATUS_LABELS[item.fromStatus] ?? item.fromStatus} -> `
+                            ? `${getStaffOrderStatusLabel(item.fromStatus, selectedOrder.paymentMethod)} -> `
                             : ""}
-                          {STATUS_LABELS[item.toStatus] ?? item.toStatus}
+                          {getStaffOrderStatusLabel(item.toStatus, selectedOrder.paymentMethod)}
                         </span>
                         <span className="text-muted">
                           {formatDateTimeJakarta(item.createdAt)}

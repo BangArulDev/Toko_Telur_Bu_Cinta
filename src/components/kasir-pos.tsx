@@ -20,6 +20,7 @@ import {
   parsePaidRupiah,
   parsePosQtyKg,
 } from "@/lib/validation/pos";
+import { useVisiblePolling } from "./use-visible-polling";
 
 type CartLine = {
   productId: string;
@@ -29,6 +30,7 @@ type CartLine = {
   stockKg: string;
 };
 
+const STOCK_REFRESH_MS = 15000;
 const QUICK_STEP_KG = new Decimal("0.25");
 const DEFAULT_ADD_KG = new Decimal("1.00");
 const MIN_QTY_DECIMAL = new Decimal(MIN_POS_QTY_KG);
@@ -52,15 +54,21 @@ export function KasirPos({
   const [paidInput, setPaidInput] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const requestIdRef = useRef<string | undefined>(undefined);
   const [receipt, setReceipt] = useState<PosTransactionSummary | null>(null);
 
-  const fetchProducts = useCallback(async (q: string) => {
+  // Isi yang berubah berarti penjualan lain, jadi tidak boleh dianggap kiriman ulang
+  useEffect(() => {
+    requestIdRef.current = undefined;
+  }, [cart, paidInput]);
+
+  const fetchProducts = useCallback(async (q: string, options?: { silent?: boolean }) => {
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     lastFetchedQueryRef.current = q;
-    setLoadingProducts(true);
+    if (!options?.silent) setLoadingProducts(true);
     try {
       const params = new URLSearchParams();
       if (q.trim()) params.set("q", q.trim());
@@ -71,6 +79,7 @@ export function KasirPos({
       const data = await response.json().catch(() => null);
       if (controller.signal.aborted) return;
       if (!response.ok) {
+        if (options?.silent) return;
         setErrorMessage(data?.error?.message ?? "Gagal memuat daftar produk.");
         return;
       }
@@ -82,6 +91,7 @@ export function KasirPos({
       ) {
         return;
       }
+      if (options?.silent) return;
       setErrorMessage("Gagal terhubung ke server.");
     } finally {
       if (abortControllerRef.current === controller) {
@@ -105,6 +115,14 @@ export function KasirPos({
     }, 180);
     return () => clearTimeout(timer);
   }, [fetchProducts, searchQuery]);
+
+  // Stok ikut berubah saat ada pesanan online; pencarian yang sedang berjalan didahulukan
+  useVisiblePolling(() => {
+    if (submitting || loadingProducts || lastFetchedQueryRef.current !== searchQuery) {
+      return;
+    }
+    void fetchProducts(searchQuery, { silent: true });
+  }, STOCK_REFRESH_MS);
 
   const productLookup = useMemo(() => {
     return new Map(products.map((p) => [p.id, p]));
@@ -263,7 +281,9 @@ export function KasirPos({
       return;
     }
 
+    requestIdRef.current ??= crypto.randomUUID?.();
     const payload = {
+      requestId: requestIdRef.current,
       items: cart.map((line) => ({
         productId: line.productId,
         qtyKg: line.qtyInput,
@@ -311,7 +331,9 @@ export function KasirPos({
       setPaidInput("");
       await fetchProducts(searchQuery);
     } catch {
-      setErrorMessage("Gagal terhubung ke server. Silakan coba kembali.");
+      setErrorMessage(
+        "Koneksi terputus. Tekan Bayar & Simpan lagi tanpa mengubah isian. Penjualan yang sama tidak akan tercatat dua kali.",
+      );
     } finally {
       setSubmitting(false);
     }

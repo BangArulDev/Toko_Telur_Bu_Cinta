@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { parseKgDecimal } from "./product";
 
+export const ADMIN_ORDER_PAGE_SIZE = 50;
+const MAX_ORDER_LIMIT = 1000;
+
+export function parseOrderLimit(raw: string | null): number {
+  const limit = Number(raw);
+  if (!Number.isInteger(limit) || limit < 1) return ADMIN_ORDER_PAGE_SIZE;
+  return Math.min(limit, MAX_ORDER_LIMIT);
+}
+
 export const ADMIN_ORDER_ACTIONS = [
   "mark_paid",
   "process",

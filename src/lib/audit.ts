@@ -1,6 +1,9 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 
+/** Penanda kiriman kasir, bukan tindakan staf, sehingga tidak tampil di Catatan Aktivitas. */
+export const POS_REQUEST_ACTION = "pos.request";
+
 export type AuditAction =
   | "login.locked"
   | "user.password_change"
@@ -46,6 +49,7 @@ export async function writeAudit(
 
 export async function listRecentAuditLogs(limit = 30): Promise<AuditLogDto[]> {
   const rows = await prisma.audit_logs.findMany({
+    where: { action: { not: POS_REQUEST_ACTION } },
     orderBy: [{ created_at: "desc" }, { id: "desc" }],
     take: limit,
     select: {

@@ -11,6 +11,7 @@ import {
   type ReportSourceFilter,
   resolveChartRanges,
   type ResolvedReportRange,
+  resolveJakartaReportRange,
 } from "./validation/report";
 
 const ZERO_KG = new Decimal("0.00");
@@ -632,6 +633,14 @@ export async function getSalesReport(
       },
     },
   };
+}
+
+/** Ringkasan penjualan hari ini (Asia/Jakarta), sama dengan angka di halaman Laporan. */
+export async function getTodaySalesSummary(): Promise<SalesReportSummaryDto> {
+  const resolved = resolveJakartaReportRange({ preset: "today" });
+  if (!resolved.ok) throw new Error(resolved.message);
+  const report = await getSalesReport({ range: resolved.range, source: "all", page: 1 });
+  return report.summary;
 }
 
 export { mergeReportResponse } from "@/lib/validation/report";

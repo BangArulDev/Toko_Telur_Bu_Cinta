@@ -4,11 +4,12 @@ import { AdminOrdersManager } from "@/components/admin-orders-manager";
 import {
   countNewOnlineOrders,
   countRefundDueOrders,
-  listAdminOnlineOrders,
+  listAdminOrderPage,
 } from "@/lib/admin-orders";
 import { StaffPageHeader } from "@/components/staff-page-header";
 import { requirePageRole } from "@/lib/dal";
 import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
+import { ADMIN_ORDER_PAGE_SIZE } from "@/lib/validation/admin-order";
 
 async function AdminOrdersContent() {
   const access = await requirePageRole(["admin"]);
@@ -18,8 +19,8 @@ async function AdminOrdersContent() {
   }
 
   await expireOverdueOrdersOnVisit();
-  const [initialOrders, initialNewCount, initialRefundDueCount] = await Promise.all([
-    listAdminOnlineOrders(),
+  const [{ orders: initialOrders, hasMore }, initialNewCount, initialRefundDueCount] = await Promise.all([
+    listAdminOrderPage({ limit: ADMIN_ORDER_PAGE_SIZE }),
     countNewOnlineOrders(),
     countRefundDueOrders(),
   ]);
@@ -36,6 +37,7 @@ async function AdminOrdersContent() {
         initialOrders={initialOrders}
         initialNewCount={initialNewCount}
         initialRefundDueCount={initialRefundDueCount}
+        initialHasMore={hasMore}
       />
     </main>
   );

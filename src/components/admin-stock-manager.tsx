@@ -347,8 +347,8 @@ export function AdminStockManager({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
+          <table className="block w-full text-left text-sm xl:table">
+            <thead className="hidden border-b border-line bg-tint text-xs font-semibold text-muted xl:table-header-group">
               <tr>
                 <th className="min-w-40 px-5 py-3">Produk</th>
                 <th className="px-4 py-3">Stok Saat Ini</th>
@@ -358,18 +358,19 @@ export function AdminStockManager({
                 <th className="px-5 py-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="block divide-y divide-line xl:table-row-group">
               {stocks.map((item) => (
-                <tr key={item.productId} className="hover:bg-tint">
-                  <td className="px-5 py-3.5">
+                <tr key={item.productId} className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-5 py-4 hover:bg-tint xl:table-row">
+                  <td className="w-full xl:w-auto xl:px-5 xl:py-3.5">
                     <p className="font-semibold text-ink">{item.name}</p>
                     <p className="text-xs text-muted">
                       {item.category || "Tanpa kategori"}
                     </p>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="xl:px-4 xl:py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-ink">
+                        <span className="mr-1 text-xs font-normal text-muted xl:hidden">Stok</span>
                         {formatKg(item.qtyKg)}
                       </span>
                       {item.isLowStock ? (
@@ -379,10 +380,11 @@ export function AdminStockManager({
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 text-soft">
+                  <td className="xl:px-4 xl:py-3.5 text-soft">
+                    <span className="mr-1 text-xs font-normal text-muted xl:hidden">Ambang</span>
                     {formatKg(item.thresholdKg)}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="xl:px-4 xl:py-3.5">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         item.isActive
@@ -393,11 +395,11 @@ export function AdminStockManager({
                       {item.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-soft">
+                  <td className="xl:px-4 xl:py-3.5 text-xs text-soft">
                     {formatDateTimeJakarta(item.updatedAt)}
                   </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex justify-end gap-2">
+                  <td className="w-full xl:w-auto xl:px-5 xl:py-3.5">
+                    <div className="flex flex-wrap gap-2 xl:justify-end">
                       <button
                         type="button"
                         onClick={() => openMutationModal("restock", item)}
@@ -424,10 +426,10 @@ export function AdminStockManager({
                 </tr>
               ))}
               {stocks.length === 0 ? (
-                <tr>
+                <tr className="block xl:table-row">
                   <td
                     colSpan={6}
-                    className="px-5 py-8 text-center text-sm text-muted"
+                    className="block xl:table-cell px-5 py-8 text-center text-sm text-muted"
                   >
                     Tidak ada data stok yang cocok dengan pencarian atau filter.
                   </td>
