@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Belanja telur segar pilihan langsung dari Toko Telur Bu Cinta.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FBF5EC",
-    theme_color: "#4A2E1B",
+    background_color: "#F8F6EF",
+    theme_color: "#2C4135",
     lang: "id",
     icons: [
       {

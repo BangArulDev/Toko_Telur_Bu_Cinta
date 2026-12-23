@@ -52,12 +52,12 @@ function getStatusBadgeClass(status: string): string {
     case "ready":
       return "bg-[#E6F6F2] text-[#0F5E4E] border-[#A7DFD2]";
     case "completed":
-      return "bg-[#EAF5E8] text-[#285A24] border-[#B9D8B4]";
+      return "bg-success-soft text-success border-success-line";
     case "cancelled":
     case "expired":
-      return "bg-[#FDF1EF] text-[#8F291E] border-[#E5B8B2]";
+      return "bg-danger-soft text-danger border-danger-line";
     default:
-      return "bg-[#F3ECE2] text-[#5C3D26] border-[#E5D5BE]";
+      return "bg-tint text-soft border-line";
   }
 }
 
@@ -258,17 +258,17 @@ export function AdminOrdersManager({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper p-4">
         <div className="flex flex-wrap items-center gap-2">
           {FILTER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => void handleFilterChange(opt.value)}
-              className={`rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                 statusFilter === opt.value
-                  ? "bg-[#4A2E1B] text-[#FFFDF9]"
-                  : "border border-[#D9C3A3] bg-white text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                  ? "bg-primary text-paper"
+                  : "border border-edge bg-white text-primary hover:bg-sage"
               }`}
             >
               {opt.label}
@@ -283,7 +283,7 @@ export function AdminOrdersManager({
           type="button"
           disabled={loadingList}
           onClick={() => void fetchOrders(statusFilter, appliedSearch)}
-          className="rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2 text-xs font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3] disabled:opacity-50 sm:text-sm"
+          className="rounded-md border border-edge bg-white px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-sage disabled:opacity-50 sm:text-sm"
         >
           {loadingList ? "Memuat..." : "Muat Ulang"}
         </button>
@@ -303,11 +303,11 @@ export function AdminOrdersManager({
             maxLength={100}
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            className="min-w-0 flex-1 basis-full rounded-xl border border-[#CBB18D] sm:basis-0 bg-white px-3.5 py-2 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+            className="min-w-0 flex-1 basis-full rounded-md border border-edge sm:basis-0 bg-white px-3.5 py-2 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none"
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-primary-hover"
           >
             Cari
           </button>
@@ -315,7 +315,7 @@ export function AdminOrdersManager({
             <button
               type="button"
               onClick={() => void handleSearch("")}
-              className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+              className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
             >
               Hapus Pencarian
             </button>
@@ -326,10 +326,10 @@ export function AdminOrdersManager({
       {notice ? (
         <div
           role={notice.kind === "error" ? "alert" : "status"}
-          className={`rounded-2xl border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             notice.kind === "error"
-              ? "border-[#D98276] bg-[#FDF1EF] text-[#8F291E]"
-              : "border-[#B9D8B4] bg-[#EAF5E8] text-[#285A24]"
+              ? "border-danger-line bg-danger-soft text-danger"
+              : "border-success-line bg-success-soft text-success"
           }`}
         >
           {notice.text}
@@ -337,13 +337,13 @@ export function AdminOrdersManager({
       ) : null}
 
       {orders.length === 0 ? (
-        <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-          <h2 className="text-lg font-bold text-[#4A2E1B]">
+        <section className="rounded-xl border border-line bg-paper p-8 text-center">
+          <h2 className="text-lg font-serif font-medium text-primary">
             {appliedSearch
               ? "Pesanan tidak ditemukan"
               : "Belum ada pesanan pada filter ini"}
           </h2>
-          <p className="mt-1.5 text-sm text-[#6B4A31]">
+          <p className="mt-1.5 text-sm text-muted">
             {appliedSearch
               ? `Tidak ada pesanan yang cocok dengan "${appliedSearch}" pada filter ini.`
               : "Pesanan online yang masuk dari pelanggan akan tampil di sini."}
@@ -367,14 +367,14 @@ export function AdminOrdersManager({
                     setCancelReason("");
                     setNotice(null);
                   }}
-                  className={`w-full rounded-2xl border p-4 text-left shadow-sm transition-colors ${
+                  className={`w-full rounded-xl border p-4 text-left transition-colors ${
                     isSelected
-                      ? "border-[#4A2E1B] bg-[#FFF8EE]"
-                      : "border-[#E5D5BE] bg-[#FFFDF9] hover:bg-[#FDF6EC]"
+                      ? "border-primary bg-success-soft"
+                      : "border-line bg-paper hover:bg-cream"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-bold text-[#4A2E1B]">
+                    <span className="font-mono text-sm font-bold text-primary">
                       {order.orderNo}
                     </span>
                     <span
@@ -385,17 +385,17 @@ export function AdminOrdersManager({
                       {STATUS_LABELS[order.status] ?? order.status}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm font-semibold text-[#3B2415]">
+                  <p className="mt-1.5 text-sm font-semibold text-ink">
                     {order.customerName} • {order.customerPhone}
                   </p>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[#7A5436]">
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
                     <span>
                       {order.paymentMethod === "bank_transfer"
                         ? "Transfer Bank"
                         : "COD"}{" "}
                       • {formatDateTimeJakarta(order.createdAt)}
                     </span>
-                    <span className="font-bold text-[#4A2E1B] tabular-nums">
+                    <span className="font-bold text-primary tabular-nums">
                       {formatRupiah(order.total)}
                     </span>
                   </div>
@@ -407,17 +407,17 @@ export function AdminOrdersManager({
           {selectedOrder ? (
             <section
               aria-label="Detail pesanan"
-              className="flex flex-col gap-5 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm lg:col-span-7"
+              className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-5 lg:col-span-7"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5D5BE] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#7A5436]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
                     Detail Pesanan
                   </p>
-                  <h2 className="mt-0.5 font-mono text-xl font-bold text-[#4A2E1B]">
+                  <h2 className="mt-0.5 font-mono text-xl font-bold text-primary">
                     {selectedOrder.orderNo}
                   </h2>
-                  <p className="mt-1 text-xs text-[#7A5436]">
+                  <p className="mt-1 text-xs text-muted">
                     Dibuat: {formatDateTimeJakarta(selectedOrder.createdAt)}
                   </p>
                 </div>
@@ -430,44 +430,44 @@ export function AdminOrdersManager({
                 </span>
               </div>
 
-              <dl className="grid grid-cols-1 gap-3 rounded-xl border border-[#EADBC5] bg-[#FBF5EC] p-4 text-sm sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-3 rounded-md border border-line bg-cream p-4 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-[#7A5436]">Nama Pembeli</dt>
-                  <dd className="font-semibold text-[#3B2415]">
+                  <dt className="text-xs text-muted">Nama Pembeli</dt>
+                  <dd className="font-semibold text-ink">
                     {selectedOrder.customerName}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#7A5436]">Nomor Telepon</dt>
-                  <dd className="font-mono font-semibold text-[#3B2415]">
+                  <dt className="text-xs text-muted">Nomor Telepon</dt>
+                  <dd className="font-mono font-semibold text-ink">
                     {selectedOrder.customerPhone}
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-[#7A5436]">Alamat Pengantaran</dt>
-                  <dd className="font-medium text-[#3B2415]">
+                  <dt className="text-xs text-muted">Alamat Pengantaran</dt>
+                  <dd className="font-medium text-ink">
                     {selectedOrder.shipAddress}
                   </dd>
                 </div>
                 {selectedOrder.customerNote ? (
                   <div className="sm:col-span-2">
-                    <dt className="text-xs text-[#7A5436]">Catatan Pembeli</dt>
-                    <dd className="font-medium text-[#3B2415]">
+                    <dt className="text-xs text-muted">Catatan Pembeli</dt>
+                    <dd className="font-medium text-ink">
                       {selectedOrder.customerNote}
                     </dd>
                   </div>
                 ) : null}
                 <div>
-                  <dt className="text-xs text-[#7A5436]">Metode Pembayaran</dt>
-                  <dd className="font-semibold text-[#3B2415]">
+                  <dt className="text-xs text-muted">Metode Pembayaran</dt>
+                  <dd className="font-semibold text-ink">
                     {selectedOrder.paymentMethod === "bank_transfer"
                       ? "Transfer Bank"
                       : "COD (Bayar di Tempat)"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#7A5436]">Status Pembayaran</dt>
-                  <dd className="font-semibold text-[#3B2415]">
+                  <dt className="text-xs text-muted">Status Pembayaran</dt>
+                  <dd className="font-semibold text-ink">
                     {PAYMENT_STATUS_LABELS[selectedOrder.paymentStatus] ??
                       selectedOrder.paymentStatus}
                     {selectedOrder.paidAt
@@ -477,10 +477,10 @@ export function AdminOrdersManager({
                 </div>
                 {selectedOrder.cancelReason ? (
                   <div className="sm:col-span-2">
-                    <dt className="text-xs text-[#9E2A2B]">
+                    <dt className="text-xs text-danger">
                       Alasan Pembatalan
                     </dt>
-                    <dd className="font-semibold text-[#8F291E]">
+                    <dd className="font-semibold text-danger">
                       {selectedOrder.cancelReason}
                     </dd>
                   </div>
@@ -488,31 +488,31 @@ export function AdminOrdersManager({
               </dl>
 
               <div>
-                <h3 className="text-sm font-bold text-[#4A2E1B]">
+                <h3 className="text-sm font-bold text-primary">
                   Barang Pesanan
                 </h3>
-                <ul className="mt-2 space-y-2 border-b border-[#E5D5BE] pb-3 text-sm">
+                <ul className="mt-2 space-y-2 border-b border-line pb-3 text-sm">
                   {selectedOrder.items.map((item) => (
                     <li
                       key={item.id}
                       className="flex items-start justify-between gap-3"
                     >
                       <div>
-                        <p className="font-semibold text-[#3B2415]">
+                        <p className="font-semibold text-ink">
                           {item.productName}
                         </p>
-                        <p className="text-xs text-[#7A5436]">
+                        <p className="text-xs text-muted">
                           {formatKgValue(item.qtyKg)} kg x{" "}
                           {formatRupiah(item.unitPrice)}
                         </p>
                       </div>
-                      <span className="font-semibold text-[#3B2415] tabular-nums">
+                      <span className="font-semibold text-ink tabular-nums">
                         {formatRupiahUpToTwoDecimals(item.lineTotal)}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-3 flex items-center justify-between text-base font-bold text-[#4A2E1B]">
+                <div className="mt-3 flex items-center justify-between text-base font-bold text-primary">
                   <span>Total Bayar</span>
                   <span className="tabular-nums">
                     {formatRupiah(selectedOrder.total)}
@@ -521,8 +521,8 @@ export function AdminOrdersManager({
               </div>
 
               {actions && (actions.nextAction || actions.canCancel) ? (
-                <div className="space-y-3 rounded-xl border border-[#E5D5BE] bg-white p-4">
-                  <h3 className="text-sm font-bold text-[#4A2E1B]">
+                <div className="space-y-3 rounded-md border border-line bg-white p-4">
+                  <h3 className="text-sm font-bold text-primary">
                     Tindakan Admin
                   </h3>
                   <div className="flex flex-wrap gap-2.5">
@@ -536,7 +536,7 @@ export function AdminOrdersManager({
                             actions.nextAction!,
                           )
                         }
-                        className="rounded-xl bg-[#4A2E1B] px-4 py-2.5 text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314] disabled:opacity-50"
+                        className="rounded-md bg-primary px-4 py-2.5 text-sm font-bold text-paper transition-colors hover:bg-primary-hover disabled:opacity-50"
                       >
                         {submittingAction ? "Memproses..." : actions.nextLabel}
                       </button>
@@ -547,7 +547,7 @@ export function AdminOrdersManager({
                         type="button"
                         disabled={submittingAction}
                         onClick={() => setCancelMode((prev) => !prev)}
-                        className="rounded-xl border border-[#D98276] bg-white px-4 py-2.5 text-sm font-semibold text-[#9E2A2B] transition-colors hover:bg-[#FDF1EF] disabled:opacity-50"
+                        className="rounded-md border border-danger-line bg-white px-4 py-2.5 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
                       >
                         {cancelMode ? "Tutup Pembatalan" : "Batalkan"}
                       </button>
@@ -555,12 +555,12 @@ export function AdminOrdersManager({
                   </div>
 
                   {cancelMode ? (
-                    <div className="space-y-2.5 border-t border-[#F0E3D1] pt-3">
+                    <div className="space-y-2.5 border-t border-line pt-3">
                       <label
                         htmlFor="cancel-reason-input"
-                        className="block text-xs font-semibold text-[#4A2E1B]"
+                        className="block text-xs font-semibold text-primary"
                       >
-                        Alasan Pembatalan <span className="text-[#9E2A2B]">*</span>
+                        Alasan Pembatalan <span className="text-danger">*</span>
                       </label>
                       <textarea
                         id="cancel-reason-input"
@@ -569,7 +569,7 @@ export function AdminOrdersManager({
                         value={cancelReason}
                         onChange={(event) => setCancelReason(event.target.value)}
                         placeholder="Contoh: Pembeli membatalkan atau alamat tidak terjangkau"
-                        className="w-full rounded-xl border border-[#CBB18D] bg-white px-3 py-2 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+                        className="w-full rounded-md border border-edge bg-white px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
                       />
                       <button
                         type="button"
@@ -581,7 +581,7 @@ export function AdminOrdersManager({
                             cancelReason,
                           )
                         }
-                        className="rounded-xl bg-[#9E2A2B] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#7D1F20] disabled:opacity-50"
+                        className="rounded-md bg-danger px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-danger disabled:opacity-50"
                       >
                         {submittingAction
                           ? "Membatalkan..."
@@ -593,27 +593,27 @@ export function AdminOrdersManager({
               ) : null}
 
               <div>
-                <h3 className="text-sm font-bold text-[#4A2E1B]">
+                <h3 className="text-sm font-bold text-primary">
                   Riwayat Status
                 </h3>
                 <ul className="mt-2 space-y-2 text-xs">
                   {selectedOrder.history.map((item) => (
                     <li
                       key={item.id}
-                      className="rounded-xl border border-[#EADBC5] bg-[#FBF5EC] px-3 py-2"
+                      className="rounded-md border border-line bg-cream px-3 py-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#4A2E1B]">
+                        <span className="font-semibold text-primary">
                           {item.fromStatus
                             ? `${STATUS_LABELS[item.fromStatus] ?? item.fromStatus} -> `
                             : ""}
                           {STATUS_LABELS[item.toStatus] ?? item.toStatus}
                         </span>
-                        <span className="text-[#7A5436]">
+                        <span className="text-muted">
                           {formatDateTimeJakarta(item.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[#5C3D26]">
+                      <p className="mt-0.5 text-soft">
                         Oleh:{" "}
                         {item.actorName ||
                           (item.actorType === "customer"

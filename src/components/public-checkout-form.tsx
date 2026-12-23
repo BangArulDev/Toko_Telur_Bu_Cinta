@@ -156,7 +156,7 @@ export function PublicCheckoutForm() {
 
   if (!ready) {
     return (
-      <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center text-sm text-[#7A5436]">
+      <div className="rounded-xl border border-line bg-paper p-8 text-center text-sm text-muted">
         Memuat formulir pesanan...
       </div>
     );
@@ -164,24 +164,24 @@ export function PublicCheckoutForm() {
 
   if (items.length === 0) {
     return (
-      <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-        <h2 className="text-xl font-bold text-[#4A2E1B]">
+      <section className="rounded-xl border border-line bg-paper p-8 text-center">
+        <h2 className="text-xl font-serif font-medium text-primary">
           Keranjang Belanja Kosong
         </h2>
-        <p className="mt-2 text-sm text-[#6B4A31]">
+        <p className="mt-2 text-sm text-muted">
           Tambahkan produk telur ke keranjang terlebih dahulu sebelum mengisi
           formulir pesanan.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link
             href="/"
-            className="rounded-xl bg-[#4A2E1B] px-5 py-2.5 text-sm font-semibold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+            className="rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-primary-hover"
           >
             Lihat Katalog
           </Link>
           <Link
             href="/keranjang"
-            className="rounded-xl border border-[#CBB18D] bg-white px-5 py-2.5 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Buka Keranjang
           </Link>
@@ -195,15 +195,15 @@ export function PublicCheckoutForm() {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col gap-5 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm sm:p-6 lg:col-span-2"
+        className="flex flex-col gap-5 rounded-xl border border-line bg-paper p-5 sm:p-6 lg:col-span-2"
       >
-        <div className="rounded-xl border border-[#EADBC5] bg-[#FBF5EC] px-4 py-3 text-xs leading-relaxed text-[#5C3D26]">
+        <div className="rounded-md border border-line bg-cream px-4 py-3 text-xs leading-relaxed text-soft">
           Pengantaran khusus wilayah sekitar <strong>Purwodadi</strong> dengan
           ongkos kirim <strong>gratis (Rp0)</strong>.
         </div>
 
         {syncState === "loading" ? (
-          <div className="rounded-xl border border-[#EADBC5] bg-[#FFFDF9] px-4 py-3 text-sm text-[#7A5436]">
+          <div className="rounded-md border border-line bg-paper px-4 py-3 text-sm text-muted">
             Memeriksa harga dan ketersediaan stok terbaru...
           </div>
         ) : null}
@@ -211,13 +211,13 @@ export function PublicCheckoutForm() {
         {syncState === "error" ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             <span>Gagal memeriksa harga dan stok terbaru dari toko.</span>
             <button
               type="button"
               onClick={() => void reloadCatalog()}
-              className="rounded-lg border border-[#D98276] bg-white px-3 py-1 text-xs font-semibold text-[#8F291E] hover:bg-[#FCE6E3]"
+              className="rounded-md border border-danger-line bg-white px-3 py-1 text-xs font-semibold text-danger hover:bg-danger-soft"
             >
               Coba Lagi
             </button>
@@ -227,7 +227,7 @@ export function PublicCheckoutForm() {
         {priceUpdatedNotice ? (
           <div
             role="status"
-            className="rounded-xl border border-[#D6C29F] bg-[#FFF9ED] px-4 py-3 text-sm text-[#5C3D26]"
+            className="rounded-md border border-edge bg-tint px-4 py-3 text-sm text-soft"
           >
             Harga produk pada ringkasan pesanan telah diperbarui mengikuti harga
             terbaru dari toko.
@@ -237,7 +237,7 @@ export function PublicCheckoutForm() {
         {hasItemIssues && syncState === "ready" ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             <span>
               Ada barang di keranjang yang stoknya kurang atau tidak tersedia.
@@ -255,7 +255,7 @@ export function PublicCheckoutForm() {
         {formError ? (
           <div
             role="alert"
-            className="rounded-xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+            className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
           >
             {formError}
           </div>
@@ -281,9 +281,9 @@ export function PublicCheckoutForm() {
         <div>
           <label
             htmlFor="customerName"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
-            Nama Lengkap <span className="text-[#9E2A2B]">*</span>
+            Nama Lengkap <span className="text-danger">*</span>
           </label>
           <input
             id="customerName"
@@ -293,10 +293,10 @@ export function PublicCheckoutForm() {
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             placeholder="Contoh: Siti Aminah"
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none"
           />
           {fieldErrors.customerName ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.customerName}
             </p>
           ) : null}
@@ -305,9 +305,9 @@ export function PublicCheckoutForm() {
         <div>
           <label
             htmlFor="customerPhone"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
-            Nomor Telepon / WhatsApp <span className="text-[#9E2A2B]">*</span>
+            Nomor Telepon / WhatsApp <span className="text-danger">*</span>
           </label>
           <input
             id="customerPhone"
@@ -318,13 +318,13 @@ export function PublicCheckoutForm() {
             value={customerPhone}
             onChange={(event) => setCustomerPhone(event.target.value)}
             placeholder="Contoh: 081234567890"
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none"
           />
-          <p className="mt-1 text-xs text-[#7A5436]">
+          <p className="mt-1 text-xs text-muted">
             Awali dengan 08, 62, atau +62 (9 sampai 12 digit setelah kode negara).
           </p>
           {fieldErrors.customerPhone ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.customerPhone}
             </p>
           ) : null}
@@ -333,10 +333,10 @@ export function PublicCheckoutForm() {
         <div>
           <label
             htmlFor="shipAddress"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
             Alamat Pengantaran (Sekitar Purwodadi){" "}
-            <span className="text-[#9E2A2B]">*</span>
+            <span className="text-danger">*</span>
           </label>
           <textarea
             id="shipAddress"
@@ -346,10 +346,10 @@ export function PublicCheckoutForm() {
             value={shipAddress}
             onChange={(event) => setShipAddress(event.target.value)}
             placeholder="Contoh: Jl. Diponegoro No. 12, Purwodadi, dekat pasar pagi"
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none"
           />
           {fieldErrors.shipAddress ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.shipAddress}
             </p>
           ) : null}
@@ -358,7 +358,7 @@ export function PublicCheckoutForm() {
         <div>
           <label
             htmlFor="customerNote"
-            className="block text-sm font-semibold text-[#4A2E1B]"
+            className="block text-sm font-semibold text-primary"
           >
             Catatan (Opsional)
           </label>
@@ -370,23 +370,23 @@ export function PublicCheckoutForm() {
             value={customerNote}
             onChange={(event) => setCustomerNote(event.target.value)}
             placeholder="Contoh: Titip di pagar depan atau antar sore"
-            className="mt-1.5 w-full rounded-xl border border-[#CBB18D] bg-white px-3.5 py-2.5 text-sm text-[#3B2415] placeholder:text-[#A48D78] focus:border-[#4A2E1B] focus:outline-none"
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none"
           />
           {fieldErrors.customerNote ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.customerNote}
             </p>
           ) : null}
         </div>
 
         <fieldset>
-          <legend className="text-sm font-semibold text-[#4A2E1B]">
-            Metode Pembayaran <span className="text-[#9E2A2B]">*</span>
+          <legend className="text-sm font-semibold text-primary">
+            Metode Pembayaran <span className="text-danger">*</span>
           </legend>
           {syncState === "ready" && paymentMethods.length === 0 ? (
             <p
               role="alert"
-              className="mt-2 rounded-xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+              className="mt-2 rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
             >
               Belum ada metode pembayaran yang tersedia. Silakan hubungi toko.
             </p>
@@ -397,10 +397,10 @@ export function PublicCheckoutForm() {
             ).map((option) => (
               <label
                 key={option.value}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${
+                className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors ${
                   paymentMethod === option.value
-                    ? "border-[#4A2E1B] bg-[#FBF5EC]"
-                    : "border-[#E5D5BE] bg-white hover:bg-[#FDF8F1]"
+                    ? "border-primary bg-cream"
+                    : "border-line bg-white hover:bg-tint"
                 }`}
               >
                 <input
@@ -409,13 +409,13 @@ export function PublicCheckoutForm() {
                   value={option.value}
                   checked={paymentMethod === option.value}
                   onChange={() => setSelectedMethod(option.value)}
-                  className="mt-1 accent-[#4A2E1B]"
+                  className="mt-1 accent-primary"
                 />
                 <div>
-                  <p className="text-sm font-bold text-[#4A2E1B]">
+                  <p className="text-sm font-bold text-primary">
                     {option.label}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#6B4A31]">
+                  <p className="mt-0.5 text-xs text-muted">
                     {option.description}
                   </p>
                 </div>
@@ -423,7 +423,7 @@ export function PublicCheckoutForm() {
             ))}
           </div>
           {fieldErrors.paymentMethod ? (
-            <p className="mt-1 text-xs text-[#9E2A2B]">
+            <p className="mt-1 text-xs text-danger">
               {fieldErrors.paymentMethod}
             </p>
           ) : null}
@@ -432,23 +432,23 @@ export function PublicCheckoutForm() {
         <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:justify-between">
           <Link
             href="/keranjang"
-            className="rounded-xl border border-[#CBB18D] bg-white px-5 py-3 text-center text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-5 py-3 text-center text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Kembali ke Keranjang
           </Link>
           <button
             type="submit"
             disabled={!canSubmit}
-            className="rounded-xl bg-[#4A2E1B] px-6 py-3 text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md bg-primary px-6 py-3 text-sm font-bold text-paper transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Mengirim Pesanan..." : "Buat Pesanan"}
           </button>
         </div>
       </form>
 
-      <aside className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-[#4A2E1B]">Ringkasan Pesanan</h2>
-        <ul className="mt-4 space-y-3 border-b border-[#E5D5BE] pb-4 text-sm">
+      <aside className="rounded-xl border border-line bg-paper p-5">
+        <h2 className="text-lg font-serif font-medium text-primary">Ringkasan Pesanan</h2>
+        <ul className="mt-4 space-y-3 border-b border-line pb-4 text-sm">
           {items.map((item, idx) => {
             const availability = availabilityByProductId.get(item.productId);
             const hasIssue =
@@ -457,18 +457,18 @@ export function PublicCheckoutForm() {
               <li key={item.productId} className="space-y-1">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-[#3B2415]">{item.name}</p>
-                    <p className="text-xs text-[#7A5436]">
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    <p className="text-xs text-muted">
                       {formatKgValue(item.qtyKg)} kg x{" "}
                       {formatRupiah(item.pricePerKg)}
                     </p>
                   </div>
-                  <span className="font-semibold text-[#3B2415] tabular-nums">
+                  <span className="font-semibold text-ink tabular-nums">
                     {formatRupiahUpToTwoDecimals(totals.lineTotals[idx] ?? "0")}
                   </span>
                 </div>
                 {hasIssue && availability.message ? (
-                  <p className="text-xs font-semibold text-[#9E2A2B]">
+                  <p className="text-xs font-semibold text-danger">
                     {availability.message}
                   </p>
                 ) : null}
@@ -478,17 +478,17 @@ export function PublicCheckoutForm() {
         </ul>
 
         <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex items-center justify-between gap-3 text-[#5C3D26]">
+          <div className="flex items-center justify-between gap-3 text-soft">
             <dt>Total berat</dt>
             <dd className="font-semibold tabular-nums">
               {formatKgValue(totals.totalQtyKg)} kg
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-3 text-[#5C3D26]">
+          <div className="flex items-center justify-between gap-3 text-soft">
             <dt>Ongkos kirim</dt>
-            <dd className="font-semibold text-[#285A24]">Gratis (Rp0)</dd>
+            <dd className="font-semibold text-success">Gratis (Rp0)</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[#E5D5BE] pt-3 text-base font-bold text-[#4A2E1B]">
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 text-base font-bold text-primary">
             <dt>Total Bayar</dt>
             <dd className="tabular-nums">{formatRupiah(totals.total)}</dd>
           </div>

@@ -75,7 +75,7 @@ export function PublicOrderReceived() {
 
   if (!ready) {
     return (
-      <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center text-sm text-[#7A5436]">
+      <div className="rounded-xl border border-line bg-paper p-8 text-center text-sm text-muted">
         Memuat ringkasan pesanan...
       </div>
     );
@@ -83,17 +83,17 @@ export function PublicOrderReceived() {
 
   if (!order) {
     return (
-      <section className="mx-auto w-full max-w-xl rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-        <h1 className="text-xl font-bold text-[#4A2E1B]">
+      <section className="mx-auto w-full max-w-xl rounded-xl border border-line bg-paper p-8 text-center">
+        <h1 className="text-xl font-serif font-medium text-primary">
           Belum Ada Pesanan Baru
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#6B4A31]">
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           Ringkasan pesanan hanya tampil setelah Anda selesai membuat pesanan
           baru di perangkat ini. Silakan kembali ke katalog untuk berbelanja.
         </p>
         <Link
           href="/"
-          className="mt-5 inline-block rounded-xl bg-[#4A2E1B] px-5 py-2.5 text-sm font-semibold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+          className="mt-5 inline-block rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-primary-hover"
         >
           Kembali ke Katalog
         </Link>
@@ -108,45 +108,45 @@ export function PublicOrderReceived() {
   );
 
   return (
-    <section className="mx-auto w-full max-w-2xl rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm sm:p-8">
-      <div className="border-b border-[#E5D5BE] pb-5 text-center">
-        <span className="inline-block rounded-full bg-[#EAF5E8] px-3.5 py-1 text-xs font-bold text-[#285A24]">
+    <section className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-paper p-5 sm:p-8">
+      <div className="border-b border-line pb-5 text-center">
+        <span className="inline-block rounded-full bg-success-soft px-3.5 py-1 text-xs font-bold text-success">
           Berhasil
         </span>
-        <h1 className="mt-2 text-2xl font-bold text-[#4A2E1B] sm:text-3xl">
+        <h1 className="mt-2 text-2xl font-serif font-medium text-primary sm:text-3xl">
           Pesanan diterima
         </h1>
-        <p className="mt-1.5 text-sm text-[#6B4A31]">
+        <p className="mt-1.5 text-sm text-muted">
           Terima kasih telah berbelanja di Toko Telur Bu Cinta.
         </p>
 
-        <div className="mt-4 rounded-2xl border border-[#EADBC5] bg-[#FBF5EC] p-4">
-          <p className="text-xs font-medium text-[#7A5436]">Nomor Pesanan</p>
-          <p className="mt-1 font-mono text-xl font-bold tracking-wide text-[#4A2E1B] sm:text-2xl">
+        <div className="mt-4 rounded-xl border border-line bg-cream p-4">
+          <p className="text-xs font-medium text-muted">Nomor Pesanan</p>
+          <p className="mt-1 font-mono text-xl font-bold tracking-wide text-primary sm:text-2xl">
             {order.orderNo}
           </p>
           <div className="mt-3 flex flex-col items-center gap-2">
             <button
               type="button"
               onClick={handleCopyOrderNo}
-              className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-xs font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+              className="rounded-md border border-edge bg-white px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-sage"
             >
               {copied ? "Nomor pesanan disalin" : "Salin nomor pesanan"}
             </button>
-            <p className="text-xs font-medium text-[#5C3D26]">
+            <p className="text-xs font-medium text-soft">
               Simpan atau tangkap layar nomor pesanan ini.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-[#E5D5BE] bg-white p-4 sm:p-5">
-        <h2 className="text-base font-bold text-[#4A2E1B]">
+      <div className="mt-5 rounded-xl border border-line bg-white p-4 sm:p-5">
+        <h2 className="text-lg font-serif font-medium text-primary">
           Instruksi Pembayaran
         </h2>
         {order.paymentMethod === "cod" ? (
-          <div className="mt-2 text-sm leading-relaxed text-[#3B2415]">
-            <p className="font-semibold text-[#4A2E1B]">
+          <div className="mt-2 text-sm leading-relaxed text-ink">
+            <p className="font-semibold text-primary">
               Metode: COD (Bayar di Tempat)
             </p>
             <p className="mt-1">
@@ -156,39 +156,39 @@ export function PublicOrderReceived() {
             </p>
           </div>
         ) : (
-          <div className="mt-2 space-y-2 text-sm text-[#3B2415]">
-            <p className="font-semibold text-[#4A2E1B]">
+          <div className="mt-2 space-y-2 text-sm text-ink">
+            <p className="font-semibold text-primary">
               Metode: Transfer Bank
             </p>
             {hasBankAccount ? (
-              <dl className="space-y-1.5 rounded-xl border border-[#EADBC5] bg-[#FBF5EC] p-3.5 text-sm">
+              <dl className="space-y-1.5 rounded-md border border-line bg-cream p-3.5 text-sm">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[#7A5436]">Nama Bank</dt>
-                  <dd className="font-semibold text-[#3B2415]">
+                  <dt className="text-muted">Nama Bank</dt>
+                  <dd className="font-semibold text-ink">
                     {order.bankAccount.bank || "-"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[#7A5436]">Nomor Rekening</dt>
-                  <dd className="font-mono font-bold text-[#3B2415]">
+                  <dt className="text-muted">Nomor Rekening</dt>
+                  <dd className="font-mono font-bold text-ink">
                     {order.bankAccount.accountNo || "-"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[#7A5436]">Nama Pemilik</dt>
-                  <dd className="font-semibold text-[#3B2415]">
+                  <dt className="text-muted">Nama Pemilik</dt>
+                  <dd className="font-semibold text-ink">
                     {order.bankAccount.accountName || "-"}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-3 border-t border-[#E5D5BE] pt-2">
-                  <dt className="text-[#7A5436]">Batas Waktu Bayar</dt>
-                  <dd className="text-right font-medium text-[#3B2415]">
+                <div className="flex justify-between gap-3 border-t border-line pt-2">
+                  <dt className="text-muted">Batas Waktu Bayar</dt>
+                  <dd className="text-right font-medium text-ink">
                     {formatDateTimeJakarta(order.payBefore)}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p className="rounded-xl border border-[#EADBC5] bg-[#FBF5EC] p-3.5 font-semibold text-[#4A2E1B]">
+              <p className="rounded-md border border-line bg-cream p-3.5 font-semibold text-primary">
                 Hubungi toko untuk nomor rekening.
               </p>
             )}
@@ -197,22 +197,22 @@ export function PublicOrderReceived() {
       </div>
 
       <div className="mt-5">
-        <h2 className="text-base font-bold text-[#4A2E1B]">Ringkasan Barang</h2>
-        <ul className="mt-3 space-y-2.5 border-b border-[#E5D5BE] pb-4 text-sm">
+        <h2 className="text-lg font-serif font-medium text-primary">Ringkasan Barang</h2>
+        <ul className="mt-3 space-y-2.5 border-b border-line pb-4 text-sm">
           {order.items.map((item, idx) => (
             <li
               key={`${item.productId}-${idx}`}
               className="flex items-start justify-between gap-3"
             >
               <div>
-                <p className="font-semibold text-[#3B2415]">
+                <p className="font-semibold text-ink">
                   {item.productName}
                 </p>
-                <p className="text-xs text-[#7A5436]">
+                <p className="text-xs text-muted">
                   {formatKgValue(item.qtyKg)} kg x {formatRupiah(item.unitPrice)}
                 </p>
               </div>
-              <span className="font-semibold text-[#3B2415] tabular-nums">
+              <span className="font-semibold text-ink tabular-nums">
                 {formatRupiahUpToTwoDecimals(item.lineTotal)}
               </span>
             </li>
@@ -220,20 +220,20 @@ export function PublicOrderReceived() {
         </ul>
 
         <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between gap-3 text-[#5C3D26]">
+          <div className="flex justify-between gap-3 text-soft">
             <dt>Ongkos kirim</dt>
-            <dd className="font-semibold text-[#285A24]">Gratis (Rp0)</dd>
+            <dd className="font-semibold text-success">Gratis (Rp0)</dd>
           </div>
-          <div className="flex justify-between gap-3 text-base font-bold text-[#4A2E1B]">
+          <div className="flex justify-between gap-3 text-base font-bold text-primary">
             <dt>Total Bayar</dt>
             <dd className="tabular-nums">{formatRupiah(order.total)}</dd>
           </div>
         </dl>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-[#E5D5BE] bg-white p-4 text-sm">
-        <h2 className="font-bold text-[#4A2E1B]">Tujuan Pengantaran</h2>
-        <dl className="mt-2 space-y-1 text-[#5C3D26]">
+      <div className="mt-5 rounded-xl border border-line bg-white p-4 text-sm">
+        <h2 className="font-serif font-medium text-primary">Tujuan Pengantaran</h2>
+        <dl className="mt-2 space-y-1 text-soft">
           <div>
             <dt className="inline font-semibold">Nama: </dt>
             <dd className="inline">{order.customerName}</dd>
@@ -258,7 +258,7 @@ export function PublicOrderReceived() {
       <div className="mt-6 text-center">
         <Link
           href="/"
-          className="inline-block rounded-xl bg-[#4A2E1B] px-6 py-3 text-sm font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314]"
+          className="inline-block rounded-md bg-primary px-6 py-3 text-sm font-bold text-paper transition-colors hover:bg-primary-hover"
         >
           Kembali ke Katalog
         </Link>

@@ -322,15 +322,15 @@ export function KasirPos({
   const hasPaidInput = parsedCart.parsedPaid !== null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <section className="space-y-4 lg:col-span-7">
-        <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
+    <div className="grid gap-6 md:grid-cols-12 md:items-start">
+      <section className="space-y-4 md:col-span-6 xl:col-span-7">
+        <div className="rounded-xl border border-line bg-paper p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-[#4A2E1B]">
+            <h2 className="text-lg font-serif font-medium text-primary">
               Daftar Produk Aktif ({products.length})
             </h2>
             {loadingProducts ? (
-              <span className="text-xs text-[#7A5436]">Memuat produk...</span>
+              <span className="text-xs text-muted">Memuat produk...</span>
             ) : null}
           </div>
           <input
@@ -339,17 +339,17 @@ export function KasirPos({
             placeholder="Cari nama atau kategori produk (mis. kampung)..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="mt-3 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+            className="mt-3 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
           />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
           {products.map((product) => {
             const isOutOfStock = new Decimal(product.qtyKg).lessThanOrEqualTo(0);
             return (
               <article
                 key={product.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm"
+                className="flex flex-col justify-between rounded-xl border border-line bg-paper p-4"
               >
                 <div className="flex items-start gap-3">
                   {product.photoUrl ? (
@@ -364,38 +364,38 @@ export function KasirPos({
                         }
                         img.src = "/products/telur-placeholder.svg";
                       }}
-                      className="h-12 w-12 shrink-0 rounded-xl border border-[#E5D5BE] object-cover"
+                      className="h-12 w-12 shrink-0 rounded-md border border-line object-cover"
                     />
                   ) : (
                     <span
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#4A2E1B]"
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-primary"
                       aria-hidden="true"
                     >
                       <svg viewBox="0 0 64 64" className="h-7 w-7">
                         <path
                           d="M32 10C21.5 10 14 26 14 38.5C14 49 22 55 32 55C42 55 50 49 50 38.5C50 26 42.5 10 32 10Z"
-                          fill="#F5E6CC"
+                          fill="#EAD4AB"
                         />
                       </svg>
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-semibold text-[#3B2415]">
+                    <h3 className="truncate font-semibold text-ink">
                       {product.name}
                     </h3>
-                    <p className="text-xs text-[#7A5436]">
+                    <p className="text-xs text-muted">
                       {product.category || "Telur"}
                     </p>
-                    <p className="mt-1 text-sm font-bold text-[#4A2E1B]">
+                    <p className="mt-1 text-sm font-bold text-primary">
                       {formatRupiah(product.pricePerKg)} / kg
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[#F1E6D6] pt-3">
+                <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
                   <span
                     className={`text-xs font-medium ${
-                      isOutOfStock ? "text-red-700" : "text-[#5C3D26]"
+                      isOutOfStock ? "text-red-700" : "text-soft"
                     }`}
                   >
                     Stok: {formatKg(product.qtyKg)}
@@ -404,7 +404,7 @@ export function KasirPos({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => addProductToCart(product)}
-                    className="rounded-xl bg-[#4A2E1B] px-3.5 py-1.5 text-xs font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+                    className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-cream transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
                   >
                     {isOutOfStock ? "Stok habis" : "Tambah"}
                   </button>
@@ -414,23 +414,23 @@ export function KasirPos({
           })}
 
           {products.length === 0 ? (
-            <div className="col-span-full rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] px-5 py-8 text-center text-sm text-[#7A5436]">
+            <div className="col-span-full rounded-xl border border-line bg-paper px-5 py-8 text-center text-sm text-muted">
               Tidak ada produk aktif yang cocok dengan pencarian.
             </div>
           ) : null}
         </div>
       </section>
 
-      <section className="space-y-4 lg:col-span-5">
+      <section className="space-y-4 md:col-span-6 xl:col-span-5">
         {receipt ? (
           <div
             role="status"
-            className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-5"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
               Transaksi Selesai
             </p>
-            <h2 className="mt-1 text-xl font-bold text-emerald-950">
+            <h2 className="mt-1 text-xl font-serif font-medium text-emerald-950">
               {receipt.trxNo}
             </h2>
             <p className="text-xs text-emerald-800">
@@ -468,13 +468,13 @@ export function KasirPos({
               <button
                 type="button"
                 onClick={startNewTransaction}
-                className="flex-1 rounded-xl bg-[#4A2E1B] px-4 py-2.5 text-sm font-semibold text-[#FBF5EC] hover:bg-[#3A2314]"
+                className="flex-1 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-cream hover:bg-primary-hover"
               >
                 Transaksi baru
               </button>
               <Link
                 href={`/kasir/struk/${encodeURIComponent(receipt.trxNo)}`}
-                className="inline-flex items-center justify-center rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-100"
+                className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-100"
               >
                 Lihat struk
               </Link>
@@ -485,23 +485,23 @@ export function KasirPos({
         <form
           onSubmit={handleCheckout}
           noValidate
-          className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm"
+          className="rounded-xl border border-line bg-paper p-5"
         >
-          <div className="flex items-center justify-between border-b border-[#EFE3D0] pb-3">
-            <h2 className="text-base font-semibold text-[#4A2E1B]">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h2 className="text-lg font-serif font-medium text-primary">
               Keranjang Kasir
             </h2>
-            <span className="text-xs font-medium text-[#7A5436]">
+            <span className="text-xs font-medium text-muted">
               Total barang: {formatKg(parsedCart.totals.totalQtyKg)}
             </span>
           </div>
 
           {cart.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[#7A5436]">
+            <p className="py-8 text-center text-sm text-muted">
               Pilih produk di sebelah kiri untuk memulai transaksi.
             </p>
           ) : (
-            <ul className="divide-y divide-[#F1E6D6]">
+            <ul className="divide-y divide-line">
               {cart.map((line, index) => {
                 const parsedQty = parsePosQtyKg(line.qtyInput);
                 const liveProduct = productLookup.get(line.productId);
@@ -516,8 +516,8 @@ export function KasirPos({
                   <li key={`${line.productId}-${index}`} className="py-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-[#3B2415]">{line.name}</p>
-                        <p className="text-xs text-[#7A5436]">
+                        <p className="font-semibold text-ink">{line.name}</p>
+                        <p className="text-xs text-muted">
                           {formatRupiah(liveProduct?.pricePerKg ?? line.pricePerKg)} / kg ·
                           Stok {formatKg(currentStock)}
                         </p>
@@ -525,7 +525,7 @@ export function KasirPos({
                       <button
                         type="button"
                         onClick={() => removeLine(line.productId)}
-                        className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="rounded-md px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
                       >
                         Hapus
                       </button>
@@ -539,7 +539,7 @@ export function KasirPos({
                           onClick={() =>
                             stepLineQty(line.productId, QUICK_STEP_KG.negated())
                           }
-                          className="rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                          className="rounded-md border border-edge bg-white px-2.5 py-1 text-xs font-semibold text-primary hover:bg-sage"
                         >
                           -0,25
                         </button>
@@ -551,20 +551,20 @@ export function KasirPos({
                           onChange={(e) =>
                             updateLineQtyInput(line.productId, e.target.value)
                           }
-                          className="w-20 rounded-lg border border-[#D9C3A3] bg-white px-2.5 py-1 text-center text-sm font-medium text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                          className="w-20 rounded-md border border-edge bg-white px-2.5 py-1 text-center text-sm font-medium text-ink outline-none focus:border-primary"
                         />
-                        <span className="text-xs text-[#7A5436]">kg</span>
+                        <span className="text-xs text-muted">kg</span>
                         <button
                           type="button"
                           aria-label={`Tambah ${line.name} 0,25 kg`}
                           onClick={() => stepLineQty(line.productId, QUICK_STEP_KG)}
-                          className="rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                          className="rounded-md border border-edge bg-white px-2.5 py-1 text-xs font-semibold text-primary hover:bg-sage"
                         >
                           +0,25
                         </button>
                       </div>
 
-                      <span className="text-sm font-semibold text-[#3B2415]">
+                      <span className="text-sm font-semibold text-ink">
                         {lineSubtotalPreview
                           ? `Rp${formatKgValue(lineSubtotalPreview, 2).replace(/,00$/, "")}`
                           : "-"}
@@ -576,10 +576,10 @@ export function KasirPos({
             </ul>
           )}
 
-          <div className="mt-3 space-y-3 border-t border-[#EFE3D0] pt-4">
+          <div className="mt-3 space-y-3 border-t border-line pt-4">
             <div className="flex items-center justify-between text-base">
-              <span className="font-semibold text-[#4A2E1B]">Total</span>
-              <span className="text-xl font-bold text-[#4A2E1B]">
+              <span className="font-semibold text-primary">Total</span>
+              <span className="text-xl font-bold text-primary">
                 {formatRupiah(parsedCart.totals.total)}
               </span>
             </div>
@@ -587,7 +587,7 @@ export function KasirPos({
             <div>
               <label
                 htmlFor="pos-paid-amount"
-                className="block text-sm font-medium text-[#4A2E1B]"
+                className="block text-sm font-medium text-primary"
               >
                 Uang bayar (Rp)
               </label>
@@ -602,14 +602,14 @@ export function KasirPos({
                   setErrorMessage("");
                   setPaidInput(e.target.value);
                 }}
-                className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {totalDec.greaterThan(0) ? (
                   <button
                     type="button"
                     onClick={() => setPaidInput(totalDec.toFixed(0))}
-                    className="rounded-lg border border-[#CBB18D] bg-[#FAF2E6] px-2.5 py-1 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                    className="rounded-md border border-edge bg-tint px-2.5 py-1 text-xs font-semibold text-primary hover:bg-sage"
                   >
                     Uang Pas
                   </button>
@@ -619,7 +619,7 @@ export function KasirPos({
                     key={nominal}
                     type="button"
                     onClick={() => setPaidInput(nominal)}
-                    className="rounded-lg border border-[#CBB18D] bg-white px-2.5 py-1 text-xs font-semibold text-[#5C3D26] hover:bg-[#F3E6D3]"
+                    className="rounded-md border border-edge bg-white px-2.5 py-1 text-xs font-semibold text-soft hover:bg-sage"
                   >
                     {formatRupiah(nominal)}
                   </button>
@@ -629,12 +629,12 @@ export function KasirPos({
 
             {cart.length > 0 && hasPaidInput ? (
               shortfallDec.greaterThan(0) ? (
-                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-900">
+                <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-900">
                   <span>Kekurangan bayar</span>
                   <span>Kurang {formatRupiah(parsedCart.totals.shortfall)}</span>
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-900">
+                <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-900">
                   <span>Kembalian</span>
                   <span>{formatRupiah(parsedCart.totals.change)}</span>
                 </div>
@@ -644,7 +644,7 @@ export function KasirPos({
             {errorMessage ? (
               <p
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+                className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
               >
                 {errorMessage}
               </p>
@@ -653,7 +653,7 @@ export function KasirPos({
             <button
               type="submit"
               disabled={submitting || cart.length === 0}
-              className="w-full rounded-xl bg-[#4A2E1B] px-4 py-3 text-sm font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314] disabled:cursor-not-allowed disabled:opacity-55"
+              className="w-full rounded-md bg-primary px-4 py-3 text-sm font-semibold text-cream transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-55"
             >
               {submitting ? "Menyimpan transaksi..." : "Bayar & Simpan"}
             </button>

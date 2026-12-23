@@ -23,7 +23,7 @@ export function LogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className="rounded-xl border border-[#CBB18D] bg-[#FFFDF9] px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3] disabled:opacity-60"
+      className="rounded-md px-3 py-2.5 text-left text-xs text-muted transition-colors hover:bg-sage hover:text-primary disabled:opacity-60 lg:px-4 lg:text-sm"
     >
       {loading ? "Keluar..." : "Keluar"}
     </button>

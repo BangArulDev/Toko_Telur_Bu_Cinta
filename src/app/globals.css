@@ -1,19 +1,103 @@
 @import "tailwindcss";
 
-:root {
-  --background: #fbf5ec;
-  --foreground: #3b2415;
+/* Gaya mengikuti rujukan desainer (branch _review/designer). */
+@theme {
+  --color-cream: #f8f6ef;
+  --color-paper: #fffefb;
+  --color-tint: #f4f5ee;
+  --color-sage: #e4eadf;
+  --color-sidebar: #eff1e7;
+  --color-line: #e3e5da;
+  --color-edge: #cdd3c6;
+  --color-primary: #2c4135;
+  --color-primary-hover: #3d5845;
+  --color-ink: #29332b;
+  --color-soft: #4b564d;
+  --color-muted: #626c61;
+  --color-faint: #7d877c;
+  --color-brand: #7d6140;
+  --color-accent: #92734f;
+  --color-egg: #c99a5b;
+  --color-danger: #a13b32;
+  --color-danger-line: #e9c8be;
+  --color-danger-soft: #fff4f1;
+  --color-success: #385230;
+  --color-success-line: #c5d6b9;
+  --color-success-soft: #e7efdf;
+
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2 {
+    font-variant-numeric: lining-nums;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :is(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid #9fba8c;
+    outline-offset: 2px;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+/* Ilustrasi telur dari desainer, digambar dengan CSS tanpa gambar luar. */
+.egg-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e8e9dd;
+}
+
+.egg-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% 10% 15%;
+  height: 15%;
+  border-radius: 50%;
+  background: #a8937040;
+  filter: blur(6px);
+  z-index: -1;
+}
+
+.egg-art span {
+  position: absolute;
+  left: 16%;
+  top: 15%;
+  width: 34%;
+  height: 65%;
+  border-radius: 50% 50% 47% 47% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 28% 25%, #f9ead0 0, #e0c093 46%, #bd915e 100%);
+  box-shadow:
+    inset -14px -14px 22px #946b3730,
+    8px 12px 22px #7a694c25;
+  transform: rotate(-20deg);
+}
+
+.egg-art span:nth-child(2) {
+  left: 46%;
+  top: 9%;
+  background: radial-gradient(ellipse at 28% 25%, #fff7e4, #dbcaa8 60%, #b8a37e);
+  transform: rotate(15deg);
+}
+
+.egg-art span:nth-child(3) {
+  left: 38%;
+  top: 32%;
+  transform: rotate(35deg);
+}
+
+@media print {
+  body {
+    background: white;
+  }
 }

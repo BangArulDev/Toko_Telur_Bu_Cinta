@@ -303,7 +303,7 @@ export function AdminStockManager({
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper p-4">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <input
             type="search"
@@ -311,19 +311,19 @@ export function AdminStockManager({
             placeholder="Cari nama atau kategori produk..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="min-w-[220px] flex-1 rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+            className="min-w-[220px] flex-1 rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
           />
           <select
             aria-label="Filter status stok"
             value={lowOnly ? "low" : "all"}
             onChange={(event) => setLowOnly(event.target.value === "low")}
-            className="rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+            className="rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
           >
             <option value="all">Semua produk</option>
             <option value="low">Stok sedikit saja</option>
           </select>
         </div>
-        <p className="text-xs text-[#7A5436]">
+        <p className="text-xs text-muted">
           Ambang bawaan stok sedikit: <strong>{formatKg(globalThresholdKg)}</strong>
         </p>
       </section>
@@ -331,7 +331,7 @@ export function AdminStockManager({
       {notice ? (
         <div
           role="status"
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-center justify-between rounded-md border px-4 py-3 text-sm ${
             notice.type === "ok"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : "border-red-200 bg-red-50 text-red-800"
@@ -348,21 +348,21 @@ export function AdminStockManager({
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#EFE3D0] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-[#4A2E1B]">
+      <section className="overflow-hidden rounded-xl border border-line bg-paper">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <h2 className="text-lg font-serif font-medium text-primary">
             Daftar Stok Produk ({stocks.length})
           </h2>
           {loadingList ? (
-            <span className="text-xs text-[#7A5436]">Memuat...</span>
+            <span className="text-xs text-muted">Memuat...</span>
           ) : null}
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-[#EFE3D0] bg-[#FAF2E6] text-xs font-semibold uppercase tracking-wide text-[#6B4A31]">
+            <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
               <tr>
-                <th className="px-5 py-3">Produk</th>
+                <th className="min-w-40 px-5 py-3">Produk</th>
                 <th className="px-4 py-3">Stok Saat Ini</th>
                 <th className="px-4 py-3">Ambang</th>
                 <th className="px-4 py-3">Status</th>
@@ -370,18 +370,18 @@ export function AdminStockManager({
                 <th className="px-5 py-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1E6D6]">
+            <tbody className="divide-y divide-line">
               {stocks.map((item) => (
-                <tr key={item.productId} className="hover:bg-[#FDF8F0]">
+                <tr key={item.productId} className="hover:bg-tint">
                   <td className="px-5 py-3.5">
-                    <p className="font-semibold text-[#3B2415]">{item.name}</p>
-                    <p className="text-xs text-[#7A5436]">
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    <p className="text-xs text-muted">
                       {item.category || "Tanpa kategori"}
                     </p>
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#3B2415]">
+                      <span className="font-semibold text-ink">
                         {formatKg(item.qtyKg)}
                       </span>
                       {item.isLowStock ? (
@@ -391,7 +391,7 @@ export function AdminStockManager({
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 text-[#5C3D26]">
+                  <td className="px-4 py-3.5 text-soft">
                     {formatKg(item.thresholdKg)}
                   </td>
                   <td className="px-4 py-3.5">
@@ -405,7 +405,7 @@ export function AdminStockManager({
                       {item.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-[#5C3D26]">
+                  <td className="px-4 py-3.5 text-xs text-soft">
                     {formatDateTimeJakarta(item.updatedAt)}
                   </td>
                   <td className="px-5 py-3.5">
@@ -413,28 +413,28 @@ export function AdminStockManager({
                       <button
                         type="button"
                         onClick={() => openMutationModal("restock", item)}
-                        className="rounded-lg bg-[#4A2E1B] px-3 py-1.5 text-xs font-semibold text-[#FBF5EC] hover:bg-[#3A2314]"
+                        className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-cream hover:bg-primary-hover"
                       >
                         Tambah stok
                       </button>
                       <button
                         type="button"
                         onClick={() => openMutationModal("adjust", item)}
-                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                        className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                       >
                         Koreksi stok
                       </button>
                       <button
                         type="button"
                         onClick={() => openMutationModal("set", item)}
-                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                        className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-primary hover:bg-sage"
                       >
                         Atur stok menjadi
                       </button>
                       <button
                         type="button"
                         onClick={() => void openHistory(item)}
-                        className="rounded-lg border border-[#CBB18D] bg-white px-3 py-1.5 text-xs font-semibold text-[#6B4A31] hover:bg-[#F3E6D3]"
+                        className="rounded-md border border-edge bg-white px-3 py-1.5 text-xs font-semibold text-muted hover:bg-sage"
                       >
                         Riwayat
                       </button>
@@ -446,7 +446,7 @@ export function AdminStockManager({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-5 py-8 text-center text-sm text-[#7A5436]"
+                    className="px-5 py-8 text-center text-sm text-muted"
                   >
                     Tidak ada data stok yang cocok dengan pencarian atau filter.
                   </td>
@@ -470,17 +470,17 @@ export function AdminStockManager({
                 : "Koreksi stok"
           }
         >
-          <div className="w-full max-w-md rounded-3xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#EFE3D0] pb-3">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-paper p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#4A2E1B]">
+                <h2 className="text-lg font-serif font-medium text-primary">
                   {modalState.kind === "restock"
                     ? "Tambah Stok"
                     : modalState.kind === "set"
                       ? "Atur Stok Menjadi"
                       : "Koreksi Stok"}
                 </h2>
-                <p className="text-xs text-[#7A5436]">
+                <p className="text-xs text-muted">
                   {modalState.product.name} · Stok saat ini:{" "}
                   <strong>{formatKg(modalState.product.qtyKg)}</strong>
                 </p>
@@ -490,7 +490,7 @@ export function AdminStockManager({
                 onClick={closeMutationModal}
                 disabled={submitting}
                 aria-label="Tutup"
-                className="rounded-lg px-2 py-1 text-lg text-[#7A5436] hover:bg-[#F3E6D3]"
+                className="rounded-md px-2 py-1 text-lg text-muted hover:bg-sage"
               >
                 ×
               </button>
@@ -504,7 +504,7 @@ export function AdminStockManager({
               <div>
                 <label
                   htmlFor="stock-amount"
-                  className="block text-sm font-medium text-[#4A2E1B]"
+                  className="block text-sm font-medium text-primary"
                 >
                   {modalState.kind === "restock"
                     ? "Jumlah tambah stok (kg)"
@@ -527,9 +527,9 @@ export function AdminStockManager({
                   }
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                  className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                 />
-                <p className="mt-1 text-xs text-[#7A5436]">
+                <p className="mt-1 text-xs text-muted">
                   {modalState.kind === "restock"
                     ? "Gunakan koma untuk desimal, contoh 10,00 atau 1,5."
                     : modalState.kind === "set"
@@ -546,7 +546,7 @@ export function AdminStockManager({
               <div>
                 <label
                   htmlFor="stock-reason"
-                  className="block text-sm font-medium text-[#4A2E1B]"
+                  className="block text-sm font-medium text-primary"
                 >
                   Alasan <span className="text-red-700">*</span>
                 </label>
@@ -563,7 +563,7 @@ export function AdminStockManager({
                   }
                   value={reasonInput}
                   onChange={(e) => setReasonInput(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#D9C3A3] bg-white px-3.5 py-2 text-sm text-[#3B2415] outline-none focus:border-[#4A2E1B]"
+                  className="mt-1 w-full rounded-md border border-edge bg-white px-3.5 py-2 text-sm text-ink outline-none focus:border-primary"
                 />
                 {fieldErrors.reason ? (
                   <p className="mt-1 text-xs text-red-700">
@@ -575,7 +575,7 @@ export function AdminStockManager({
               {formError ? (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800"
+                  className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800"
                 >
                   {formError}
                 </p>
@@ -586,14 +586,14 @@ export function AdminStockManager({
                   type="button"
                   onClick={closeMutationModal}
                   disabled={submitting}
-                  className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                  className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-sage"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FBF5EC] hover:bg-[#3A2314] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-cream hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -610,13 +610,13 @@ export function AdminStockManager({
           aria-modal="true"
           aria-label="Riwayat perubahan stok"
         >
-          <div className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-3xl border border-[#E5D5BE] bg-[#FFFDF9] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#EFE3D0] pb-3">
+          <div className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-2xl border border-line bg-paper p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h2 className="text-lg font-bold text-[#4A2E1B]">
+                <h2 className="text-lg font-serif font-medium text-primary">
                   Riwayat Stok: {historyState.product.name}
                 </h2>
-                <p className="text-xs text-[#7A5436]">
+                <p className="text-xs text-muted">
                   Stok saat ini:{" "}
                   <strong>{formatKg(historyState.product.qtyKg)}</strong> ·
                   Zona waktu Asia/Jakarta
@@ -626,7 +626,7 @@ export function AdminStockManager({
                 type="button"
                 onClick={closeHistory}
                 aria-label="Tutup riwayat"
-                className="rounded-lg px-2 py-1 text-lg text-[#7A5436] hover:bg-[#F3E6D3]"
+                className="rounded-md px-2 py-1 text-lg text-muted hover:bg-sage"
               >
                 ×
               </button>
@@ -634,20 +634,20 @@ export function AdminStockManager({
 
             <div className="mt-4 flex-1 overflow-auto">
               {historyState.loading ? (
-                <p className="py-8 text-center text-sm text-[#7A5436]">
+                <p className="py-8 text-center text-sm text-muted">
                   Memuat riwayat stok...
                 </p>
               ) : historyState.error ? (
-                <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                   {historyState.error}
                 </p>
               ) : historyState.items.length === 0 ? (
-                <p className="py-8 text-center text-sm text-[#7A5436]">
+                <p className="py-8 text-center text-sm text-muted">
                   Belum ada riwayat perubahan stok untuk produk ini.
                 </p>
               ) : (
                 <table className="w-full min-w-[680px] text-left text-sm">
-                  <thead className="border-b border-[#EFE3D0] bg-[#FAF2E6] text-xs font-semibold uppercase tracking-wide text-[#6B4A31]">
+                  <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
                     <tr>
                       <th className="px-3 py-2.5">Waktu (WIB)</th>
                       <th className="px-3 py-2.5">Jenis</th>
@@ -657,15 +657,15 @@ export function AdminStockManager({
                       <th className="px-3 py-2.5">Pelaku</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1E6D6]">
+                  <tbody className="divide-y divide-line">
                     {historyState.items.map((mov) => {
                       const isNegative = mov.deltaKg.startsWith("-");
                       return (
                         <tr key={mov.id}>
-                          <td className="px-3 py-2.5 text-xs text-[#5C3D26]">
+                          <td className="px-3 py-2.5 text-xs text-soft">
                             {formatDateTimeJakarta(mov.createdAt)}
                           </td>
-                          <td className="px-3 py-2.5 font-medium text-[#3B2415]">
+                          <td className="px-3 py-2.5 font-medium text-ink">
                             {formatMovementTypeLabel(mov)}
                           </td>
                           <td
@@ -675,13 +675,13 @@ export function AdminStockManager({
                           >
                             {formatSignedKg(mov.deltaKg)}
                           </td>
-                          <td className="px-3 py-2.5 font-medium text-[#3B2415]">
+                          <td className="px-3 py-2.5 font-medium text-ink">
                             {formatKg(mov.qtyAfterKg)}
                           </td>
-                          <td className="px-3 py-2.5 text-[#5C3D26]">
+                          <td className="px-3 py-2.5 text-soft">
                             {mov.reason || "-"}
                           </td>
-                          <td className="px-3 py-2.5 text-[#5C3D26]">
+                          <td className="px-3 py-2.5 text-soft">
                             {mov.actorName || "Sistem"}
                           </td>
                         </tr>
@@ -692,11 +692,11 @@ export function AdminStockManager({
               )}
             </div>
 
-            <div className="mt-4 flex justify-end border-t border-[#EFE3D0] pt-3">
+            <div className="mt-4 flex justify-end border-t border-line pt-3">
               <button
                 type="button"
                 onClick={closeHistory}
-                className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary hover:bg-sage"
               >
                 Tutup
               </button>

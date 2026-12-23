@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AdminForbidden } from "@/components/admin-forbidden";
-import { LogoutButton } from "@/components/logout-button";
+import { StaffPageHeader } from "@/components/staff-page-header";
 import { countNewOnlineOrders } from "@/lib/admin-orders";
 import { requirePageRole } from "@/lib/dal";
 import { formatKg } from "@/lib/format";
@@ -27,63 +27,20 @@ async function AdminContent() {
   const hiddenLowStockCount = lowStocks.length - shownLowStocks.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] px-6 py-5 shadow-sm">
-        <div>
-          <h1 className="text-2xl font-bold text-[#4A2E1B]">
-            Admin Toko Telur Bu Cinta
-          </h1>
-          <p className="mt-1 text-sm text-[#7A5436]">
-            Kelola pesanan online, katalog produk, stok, dan pengaturan toko.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/admin/pesanan"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#4A2E1B] px-4 py-2 text-sm font-semibold text-[#FBF5EC] transition-colors hover:bg-[#3A2314]"
-          >
-            <span>Pesanan Online</span>
-            {newOrderCount > 0 ? (
-              <span className="rounded-full bg-[#F5E6CC] px-2 py-0.5 text-xs font-bold text-[#4A2E1B] tabular-nums">
-                {newOrderCount} baru
-              </span>
-            ) : null}
-          </Link>
-          <Link
-            href="/admin/produk"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
-          >
-            Kelola Produk
-          </Link>
-          <Link
-            href="/admin/stok"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
-          >
-            Kelola Stok
-          </Link>
-          <Link
-            href="/admin/laporan"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
-          >
-            Laporan Penjualan
-          </Link>
-          <Link
-            href="/admin/pengaturan"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
-          >
-            Pengaturan
-          </Link>
-          <LogoutButton />
-        </div>
-      </header>
+    <main className="flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <StaffPageHeader
+        eyebrow="Admin toko"
+        title="Dasbor"
+        description="Kelola pesanan online, katalog produk, stok, dan pengaturan toko."
+      />
 
-      <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm">
+      <section className="rounded-xl border border-line bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#7A5436]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
               Pesanan Masuk
             </p>
-            <p className="mt-1 text-lg font-bold text-[#4A2E1B]">
+            <p className="mt-1 text-lg font-bold text-primary">
               {newOrderCount > 0
                 ? `${newOrderCount} pesanan baru menunggu ditindaklanjuti`
                 : "Belum ada pesanan baru yang menunggu"}
@@ -91,7 +48,7 @@ async function AdminContent() {
           </div>
           <Link
             href="/admin/pesanan"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Buka Daftar Pesanan
           </Link>
@@ -99,18 +56,18 @@ async function AdminContent() {
       </section>
 
       <section
-        className={`rounded-2xl border p-5 shadow-sm ${
+        className={`rounded-xl border p-5 ${
           lowStocks.length > 0
             ? "border-amber-300 bg-amber-50"
-            : "border-[#E5D5BE] bg-[#FFFDF9]"
+            : "border-line bg-paper"
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#7A5436]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
               Stok Sedikit
             </p>
-            <p className="mt-1 text-lg font-bold text-[#4A2E1B]">
+            <p className="mt-1 text-lg font-bold text-primary">
               {lowStocks.length > 0
                 ? `${lowStocks.length} produk perlu ditambah stoknya`
                 : "Stok semua produk aktif masih cukup"}
@@ -118,13 +75,13 @@ async function AdminContent() {
           </div>
           <Link
             href="/admin/stok"
-            className="rounded-xl border border-[#CBB18D] bg-white px-4 py-2 text-sm font-semibold text-[#4A2E1B] transition-colors hover:bg-[#F3E6D3]"
+            className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
           >
             Buka Kelola Stok
           </Link>
         </div>
         {shownLowStocks.length > 0 ? (
-          <ul className="mt-4 divide-y divide-amber-200 border-t border-amber-200 text-sm text-[#3B2415]">
+          <ul className="mt-4 divide-y divide-amber-200 border-t border-amber-200 text-sm text-ink">
             {shownLowStocks.map((item) => (
               <li
                 key={item.productId}
@@ -139,7 +96,7 @@ async function AdminContent() {
               </li>
             ))}
             {hiddenLowStockCount > 0 ? (
-              <li className="py-2 text-[#7A5436]">
+              <li className="py-2 text-muted">
                 dan {hiddenLowStockCount} produk lainnya
               </li>
             ) : null}
@@ -154,7 +111,7 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-6 py-10 text-sm text-[#7A5436]">
+        <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-6 py-10 text-sm text-muted">
           Memeriksa sesi...
         </main>
       }

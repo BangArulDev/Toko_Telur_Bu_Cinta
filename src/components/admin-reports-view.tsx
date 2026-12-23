@@ -225,7 +225,7 @@ export function AdminReportsView({
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-4 rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm">
+      <section className="flex flex-col gap-4 rounded-xl border border-line bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {PERIOD_OPTIONS.map((opt) => (
@@ -234,10 +234,10 @@ export function AdminReportsView({
                 type="button"
                 disabled={loading}
                 onClick={() => void handlePeriodSelect(opt.value)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`rounded-md px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
                   period === opt.value
-                    ? "bg-[#4A2E1B] text-[#FFFDF9]"
-                    : "border border-[#D9C3A3] bg-white text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                    ? "bg-primary text-paper"
+                    : "border border-edge bg-white text-primary hover:bg-sage"
                 }`}
               >
                 {opt.label}
@@ -250,7 +250,7 @@ export function AdminReportsView({
               <button
                 type="button"
                 disabled
-                className="inline-flex cursor-not-allowed items-center justify-center rounded-xl bg-[#285A24] px-4 py-2 text-xs font-bold text-white opacity-60 sm:text-sm"
+                className="inline-flex cursor-not-allowed items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-bold text-white opacity-60 sm:text-sm"
               >
                 Memuat…
               </button>
@@ -258,14 +258,14 @@ export function AdminReportsView({
               <button
                 type="button"
                 disabled
-                className="inline-flex cursor-not-allowed items-center justify-center rounded-xl bg-[#285A24] px-4 py-2 text-xs font-bold text-white opacity-55 sm:text-sm"
+                className="inline-flex cursor-not-allowed items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-bold text-white opacity-55 sm:text-sm"
               >
                 Unduh Excel (.xlsx)
               </button>
             ) : (
               <a
                 href={exportUrl}
-                className="inline-flex items-center justify-center rounded-xl bg-[#285A24] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#1F461C] sm:text-sm"
+                className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-hover sm:text-sm"
               >
                 Unduh Excel (.xlsx)
               </a>
@@ -278,19 +278,19 @@ export function AdminReportsView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[#F0E3D1] pt-3">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#7A5436]">Sumber:</span>
+            <span className="text-xs font-semibold text-muted">Sumber:</span>
             {SOURCE_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 disabled={loading}
                 onClick={() => void handleSourceSelect(opt.value)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   source === opt.value
-                    ? "bg-[#7A5436] text-[#FFFDF9]"
-                    : "border border-[#D9C3A3] bg-white text-[#4A2E1B] hover:bg-[#F3E6D3]"
+                    ? "bg-muted text-paper"
+                    : "border border-edge bg-white text-primary hover:bg-sage"
                 }`}
               >
                 {opt.label}
@@ -303,7 +303,7 @@ export function AdminReportsView({
               <div>
                 <label
                   htmlFor="report-from"
-                  className="block text-xs font-semibold text-[#7A5436]"
+                  className="block text-xs font-semibold text-muted"
                 >
                   Dari tanggal
                 </label>
@@ -312,13 +312,13 @@ export function AdminReportsView({
                   type="date"
                   value={customFrom}
                   onChange={(e) => setCustomFrom(e.target.value)}
-                  className="mt-1 rounded-xl border border-[#CBB18D] bg-white px-3 py-1.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+                  className="mt-1 rounded-md border border-edge bg-white px-3 py-1.5 text-sm text-ink focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor="report-to"
-                  className="block text-xs font-semibold text-[#7A5436]"
+                  className="block text-xs font-semibold text-muted"
                 >
                   Sampai tanggal
                 </label>
@@ -327,14 +327,14 @@ export function AdminReportsView({
                   type="date"
                   value={customTo}
                   onChange={(e) => setCustomTo(e.target.value)}
-                  className="mt-1 rounded-xl border border-[#CBB18D] bg-white px-3 py-1.5 text-sm text-[#3B2415] focus:border-[#4A2E1B] focus:outline-none"
+                  className="mt-1 rounded-md border border-edge bg-white px-3 py-1.5 text-sm text-ink focus:border-primary focus:outline-none"
                 />
               </div>
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => void handleApplyCustom()}
-                className="rounded-xl bg-[#4A2E1B] px-4 py-2 text-xs font-bold text-[#FFFDF9] transition-colors hover:bg-[#3A2314] disabled:opacity-50 sm:text-sm"
+                className="rounded-md bg-primary px-4 py-2 text-xs font-bold text-paper transition-colors hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
               >
                 Terapkan
               </button>
@@ -342,7 +342,7 @@ export function AdminReportsView({
           ) : null}
         </div>
 
-        <p className="text-xs text-[#7A5436]">
+        <p className="text-xs text-muted">
           Periode tampil:{" "}
           <strong>
             {formatYmdIndo(report.period.fromYmd)} s.d.{" "}
@@ -356,7 +356,7 @@ export function AdminReportsView({
       {errorMessage ? (
         <div
           role="alert"
-          className="rounded-2xl border border-[#D98276] bg-[#FDF1EF] px-4 py-3 text-sm text-[#8F291E]"
+          className="rounded-xl border border-danger-line bg-danger-soft px-4 py-3 text-sm text-danger"
         >
           {errorMessage}
         </div>
@@ -366,39 +366,39 @@ export function AdminReportsView({
         aria-label="Ringkasan laporan"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
       >
-        <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[#7A5436]">
+        <div className="rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold text-muted">
             Total Pendapatan
           </p>
-          <p className="mt-1 text-xl font-bold text-[#4A2E1B] tabular-nums">
+          <p className="mt-1 text-xl font-bold text-primary tabular-nums">
             {formatRupiah(report.summary.revenue)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[#7A5436]">Total Modal</p>
-          <p className="mt-1 text-xl font-bold text-[#4A2E1B] tabular-nums">
+        <div className="rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold text-muted">Total Modal</p>
+          <p className="mt-1 text-xl font-bold text-primary tabular-nums">
             {formatRupiah(report.summary.cost)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#B9D8B4] bg-[#F2F9F0] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[#285A24]">Laba kotor</p>
-          <p className="mt-1 text-xl font-bold text-[#285A24] tabular-nums">
+        <div className="rounded-xl border border-success-line bg-success-soft p-4">
+          <p className="text-xs font-semibold text-success">Laba kotor</p>
+          <p className="mt-1 text-xl font-bold text-success tabular-nums">
             {formatRupiah(report.summary.grossProfit)}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[#7A5436]">
+        <div className="rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold text-muted">
             Jumlah Transaksi
           </p>
-          <p className="mt-1 text-xl font-bold text-[#4A2E1B] tabular-nums">
+          <p className="mt-1 text-xl font-bold text-primary tabular-nums">
             {report.summary.transactionCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[#7A5436]">
+        <div className="rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold text-muted">
             Total Kg Terjual
           </p>
-          <p className="mt-1 text-xl font-bold text-[#4A2E1B] tabular-nums">
+          <p className="mt-1 text-xl font-bold text-primary tabular-nums">
             {formatKg(report.summary.totalQtyKg)}
           </p>
         </div>
@@ -413,32 +413,32 @@ export function AdminReportsView({
         ).map(([label, data]) => (
           <div
             key={label}
-            className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-4 shadow-sm"
+            className="rounded-xl border border-line bg-paper p-4"
           >
-            <div className="flex items-center justify-between border-b border-[#EFE3D0] pb-2">
-              <h2 className="text-sm font-bold text-[#4A2E1B]">
+            <div className="flex items-center justify-between border-b border-line pb-2">
+              <h2 className="text-sm font-bold text-primary">
                 Penjualan {label}
               </h2>
-              <span className="text-xs font-semibold text-[#7A5436] tabular-nums">
+              <span className="text-xs font-semibold text-muted tabular-nums">
                 {data.transactionCount} transaksi • {formatKg(data.totalQtyKg)}
               </span>
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-xs sm:text-sm">
               <div>
-                <dt className="text-[#7A5436]">Pendapatan</dt>
-                <dd className="font-bold text-[#3B2415] tabular-nums">
+                <dt className="text-muted">Pendapatan</dt>
+                <dd className="font-bold text-ink tabular-nums">
                   {formatRupiah(data.revenue)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#7A5436]">Modal</dt>
-                <dd className="font-semibold text-[#5C3D26] tabular-nums">
+                <dt className="text-muted">Modal</dt>
+                <dd className="font-semibold text-soft tabular-nums">
                   {formatRupiah(data.cost)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#285A24]">Laba kotor</dt>
-                <dd className="font-bold text-[#285A24] tabular-nums">
+                <dt className="text-success">Laba kotor</dt>
+                <dd className="font-bold text-success tabular-nums">
                   {formatRupiah(data.grossProfit)}
                 </dd>
               </div>
@@ -450,26 +450,26 @@ export function AdminReportsView({
       {report.charts ? <AdminReportCharts charts={report.charts} /> : null}
 
       {report.summary.transactionCount === 0 ? (
-        <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-8 text-center shadow-sm">
-          <h2 className="text-lg font-bold text-[#4A2E1B]">
+        <section className="rounded-xl border border-line bg-paper p-8 text-center">
+          <h2 className="text-lg font-serif font-medium text-primary">
             Belum ada penjualan pada periode yang dipilih
           </h2>
-          <p className="mt-1.5 text-sm text-[#6B4A31]">
+          <p className="mt-1.5 text-sm text-muted">
             Hanya transaksi kasir selesai dan pesanan online berstatus Selesai
             yang dihitung dalam laporan.
           </p>
         </section>
       ) : (
         <>
-          <section className="overflow-hidden rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] shadow-sm">
-            <div className="border-b border-[#EFE3D0] px-5 py-3.5">
-              <h2 className="text-base font-bold text-[#4A2E1B]">
+          <section className="overflow-hidden rounded-xl border border-line bg-paper">
+            <div className="border-b border-line px-5 py-3.5">
+              <h2 className="text-lg font-serif font-medium text-primary">
                 Ringkasan per Produk
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="border-b border-[#EFE3D0] bg-[#FAF2E6] text-xs font-semibold uppercase tracking-wide text-[#6B4A31]">
+                <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
                   <tr>
                     <th className="px-5 py-3">Nama Produk</th>
                     <th className="px-4 py-3 text-right">Terjual (kg)</th>
@@ -478,50 +478,50 @@ export function AdminReportsView({
                     <th className="px-5 py-3 text-right">Laba kotor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1E6D6]">
+                <tbody className="divide-y divide-line">
                   {report.products.map((prod) => (
-                    <tr key={prod.productId} className="hover:bg-[#FDF8F0]">
-                      <td className="px-5 py-3 font-semibold text-[#3B2415]">
+                    <tr key={prod.productId} className="hover:bg-tint">
+                      <td className="px-5 py-3 font-semibold text-ink">
                         {prod.productName}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#3B2415]">
+                      <td className="px-4 py-3 text-right tabular-nums text-ink">
                         {formatKgValue(prod.qtyKg)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium text-[#3B2415]">
+                      <td className="px-4 py-3 text-right tabular-nums font-medium text-ink">
                         {formatRupiahUpToTwoDecimals(prod.revenue)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#5C3D26]">
+                      <td className="px-4 py-3 text-right tabular-nums text-soft">
                         {formatRupiahUpToTwoDecimals(prod.cost)}
                       </td>
-                      <td className="px-5 py-3 text-right tabular-nums font-semibold text-[#285A24]">
+                      <td className="px-5 py-3 text-right tabular-nums font-semibold text-success">
                         {formatRupiahUpToTwoDecimals(prod.grossProfit)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="border-t border-[#E5D5BE] bg-[#FAF2E6]/60 text-sm">
+                <tfoot className="border-t border-line bg-tint/60 text-sm">
                   <tr>
-                    <td className="px-5 py-2.5 font-medium text-[#5C3D26]">
+                    <td className="px-5 py-2.5 font-medium text-soft">
                       Selisih pembulatan
                     </td>
-                    <td className="px-4 py-2.5 text-right text-[#7A5436]">-</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-[#5C3D26]">
+                    <td className="px-4 py-2.5 text-right text-muted">-</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-soft">
                       {formatSignedRupiahUpToTwoDecimals(
                         report.summary.roundingDiff,
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-[#5C3D26]">
+                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-soft">
                       {formatSignedRupiahUpToTwoDecimals(
                         report.summary.costRoundingDiff,
                       )}
                     </td>
-                    <td className="px-5 py-2.5 text-right tabular-nums font-medium text-[#5C3D26]">
+                    <td className="px-5 py-2.5 text-right tabular-nums font-medium text-soft">
                       {formatSignedRupiahUpToTwoDecimals(
                         report.summary.grossProfitRoundingDiff,
                       )}
                     </td>
                   </tr>
-                  <tr className="border-t border-[#D9C3A3] font-bold text-[#4A2E1B]">
+                  <tr className="border-t border-edge font-bold text-primary">
                     <td className="px-5 py-3">Total Periode</td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {formatKgValue(report.summary.totalQtyKg)}
@@ -529,10 +529,10 @@ export function AdminReportsView({
                     <td className="px-4 py-3 text-right tabular-nums">
                       {formatRupiah(report.summary.revenue)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#5C3D26]">
+                    <td className="px-4 py-3 text-right tabular-nums text-soft">
                       {formatRupiah(report.summary.cost)}
                     </td>
-                    <td className="px-5 py-3 text-right tabular-nums text-[#285A24]">
+                    <td className="px-5 py-3 text-right tabular-nums text-success">
                       {formatRupiah(report.summary.grossProfit)}
                     </td>
                   </tr>
@@ -541,12 +541,12 @@ export function AdminReportsView({
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE3D0] px-5 py-3.5">
-              <h2 className="text-base font-bold text-[#4A2E1B]">
+          <section className="overflow-hidden rounded-xl border border-line bg-paper">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+              <h2 className="text-lg font-serif font-medium text-primary">
                 Rincian per Transaksi ({report.transactions.totalItems})
               </h2>
-              <span className="text-xs text-[#7A5436]">
+              <span className="text-xs text-muted">
                 Halaman {report.transactions.page} dari{" "}
                 {report.transactions.totalPages}
               </span>
@@ -554,7 +554,7 @@ export function AdminReportsView({
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="border-b border-[#EFE3D0] bg-[#FAF2E6] text-xs font-semibold uppercase tracking-wide text-[#6B4A31]">
+                <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
                   <tr>
                     <th className="px-5 py-3">Tanggal</th>
                     <th className="px-4 py-3">Jam</th>
@@ -566,39 +566,39 @@ export function AdminReportsView({
                     <th className="px-5 py-3 text-right">Laba kotor</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1E6D6]">
+                <tbody className="divide-y divide-line">
                   {report.transactions.items.map((row) => (
-                    <tr key={row.id} className="hover:bg-[#FDF8F0]">
-                      <td className="px-5 py-3 text-[#3B2415]">
+                    <tr key={row.id} className="hover:bg-tint">
+                      <td className="px-5 py-3 text-ink">
                         {formatYmdIndo(row.jakartaDateYmd)}
                       </td>
-                      <td className="px-4 py-3 text-[#5C3D26]">
+                      <td className="px-4 py-3 text-soft">
                         {row.jakartaTimeWib}
                       </td>
-                      <td className="px-4 py-3 font-mono font-semibold text-[#4A2E1B]">
+                      <td className="px-4 py-3 font-mono font-semibold text-primary">
                         {row.trxNo}
                       </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             row.source === "pos"
-                              ? "bg-[#F3E6D3] text-[#4A2E1B]"
+                              ? "bg-sage text-primary"
                               : "bg-[#E7F3FF] text-[#115089]"
                           }`}
                         >
                           {row.source === "pos" ? "Kasir" : "Online"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#3B2415]">
+                      <td className="px-4 py-3 text-right tabular-nums text-ink">
                         {formatKgValue(row.qtyKg)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium text-[#3B2415]">
+                      <td className="px-4 py-3 text-right tabular-nums font-medium text-ink">
                         {formatRupiah(row.revenue)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#5C3D26]">
+                      <td className="px-4 py-3 text-right tabular-nums text-soft">
                         {formatRupiah(row.cost)}
                       </td>
-                      <td className="px-5 py-3 text-right tabular-nums font-semibold text-[#285A24]">
+                      <td className="px-5 py-3 text-right tabular-nums font-semibold text-success">
                         {formatRupiah(row.grossProfit)}
                       </td>
                     </tr>
@@ -608,18 +608,18 @@ export function AdminReportsView({
             </div>
 
             {report.transactions.totalPages > 1 ? (
-              <div className="flex items-center justify-between border-t border-[#EFE3D0] px-5 py-3.5 text-sm">
+              <div className="flex items-center justify-between border-t border-line px-5 py-3.5 text-sm">
                 <button
                   type="button"
                   disabled={loading || report.transactions.page <= 1}
                   onClick={() =>
                     void handlePageChange(report.transactions.page - 1)
                   }
-                  className="rounded-xl border border-[#CBB18D] bg-white px-4 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="rounded-md border border-edge bg-white px-4 py-1.5 text-xs font-semibold text-primary hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Sebelumnya
                 </button>
-                <span className="text-xs text-[#7A5436]">
+                <span className="text-xs text-muted">
                   Halaman {report.transactions.page} dari{" "}
                   {report.transactions.totalPages}
                 </span>
@@ -632,7 +632,7 @@ export function AdminReportsView({
                   onClick={() =>
                     void handlePageChange(report.transactions.page + 1)
                   }
-                  className="rounded-xl border border-[#CBB18D] bg-white px-4 py-1.5 text-xs font-semibold text-[#4A2E1B] hover:bg-[#F3E6D3] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="rounded-md border border-edge bg-white px-4 py-1.5 text-xs font-semibold text-primary hover:bg-sage disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Berikutnya
                 </button>

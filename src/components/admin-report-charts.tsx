@@ -30,23 +30,23 @@ function SalesBarChartCard({
   );
 
   return (
-    <section className="rounded-2xl border border-[#E5D5BE] bg-[#FFFDF9] p-5 shadow-sm">
+    <section className="rounded-xl border border-line bg-paper p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[#4A2E1B]">{title}</h2>
-          <p className="mt-0.5 text-xs text-[#7A5436]">{subtitle}</p>
+          <h2 className="text-lg font-serif font-medium text-primary">{title}</h2>
+          <p className="mt-0.5 text-xs text-muted">{subtitle}</p>
         </div>
-        <div className="flex items-center gap-4 text-xs font-semibold text-[#5C3D26]">
+        <div className="flex items-center gap-4 text-xs font-semibold text-soft">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-block h-3 w-3 rounded-sm bg-[#4A2E1B]"
+              className="inline-block h-3 w-3 rounded-sm bg-primary"
               aria-hidden="true"
             />
             Pendapatan
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-block h-3 w-3 rounded-sm bg-[#285A24]"
+              className="inline-block h-3 w-3 rounded-sm bg-egg"
               aria-hidden="true"
             />
             Laba kotor
@@ -55,13 +55,13 @@ function SalesBarChartCard({
       </div>
 
       {!layout.hasData ? (
-        <div className="mt-4 rounded-xl border border-dashed border-[#D9C3A3] bg-[#FBF5EC] px-4 py-10 text-center text-sm font-medium text-[#6B4A31]">
+        <div className="mt-4 rounded-md border border-dashed border-edge bg-cream px-4 py-10 text-center text-sm font-medium text-muted">
           Belum ada penjualan pada periode ini
         </div>
       ) : (
         <>
           {!layout.hasNonZeroValues ? (
-            <p className="mt-3 rounded-xl border border-dashed border-[#D9C3A3] bg-[#FBF5EC] px-3.5 py-2 text-center text-xs font-medium text-[#6B4A31]">
+            <p className="mt-3 rounded-md border border-dashed border-edge bg-cream px-3.5 py-2 text-center text-xs font-medium text-muted">
               Belum ada penjualan pada periode ini
             </p>
           ) : null}
@@ -82,7 +82,7 @@ function SalesBarChartCard({
                     x2={layout.plotRight}
                     y1={tick.y}
                     y2={tick.y}
-                    stroke={tick.value === 0 ? "#8B6A4E" : "#EFE3D0"}
+                    stroke={tick.value === 0 ? "var(--color-accent)" : "var(--color-line)"}
                     strokeWidth={tick.value === 0 ? 1.5 : 1}
                     strokeDasharray={tick.value === 0 ? undefined : "3 3"}
                   />
@@ -91,7 +91,7 @@ function SalesBarChartCard({
                     y={tick.y + 4}
                     textAnchor="end"
                     fontSize="11"
-                    fill="#6B4A31"
+                    fill="var(--color-muted)"
                   >
                     {tick.label}
                   </text>
@@ -102,7 +102,7 @@ function SalesBarChartCard({
                 const revFormatted = formatRupiah(group.revenueBar.value);
                 const profFormatted = formatRupiah(group.profitBar.value);
                 const profColor =
-                  group.profitBar.value < 0 ? "#9E2A2B" : "#285A24";
+                  group.profitBar.value < 0 ? "var(--color-danger)" : "var(--color-egg)";
 
                 return (
                   <g key={group.key}>
@@ -113,7 +113,7 @@ function SalesBarChartCard({
                         width={group.revenueBar.width}
                         height={group.revenueBar.height}
                         rx={2}
-                        fill="#4A2E1B"
+                        fill="var(--color-primary)"
                       >
                         <title>{`${group.label} — Pendapatan: ${revFormatted}`}</title>
                       </rect>
@@ -137,7 +137,7 @@ function SalesBarChartCard({
                         y={layout.plotBottom + 18}
                         textAnchor="middle"
                         fontSize="11"
-                        fill="#5C3D26"
+                        fill="var(--color-soft)"
                       >
                         {group.label}
                       </text>
@@ -148,18 +148,18 @@ function SalesBarChartCard({
             </svg>
           </div>
 
-          <div className="mt-3 rounded-xl border border-[#EFE3D0] bg-[#FAF2E6]/50 px-3.5 py-2.5">
-            <p className="text-xs font-semibold text-[#4A2E1B]">
+          <div className="mt-3 rounded-md border border-line bg-tint/50 px-3.5 py-2.5">
+            <p className="text-xs font-semibold text-primary">
               Tabel ringkas ({nonZeroOrTrx.length} berisi transaksi)
             </p>
             {nonZeroOrTrx.length === 0 ? (
-              <p className="mt-1.5 text-xs text-[#7A5436]">
+              <p className="mt-1.5 text-xs text-muted">
                 Belum ada penjualan pada periode ini.
               </p>
             ) : (
               <div className="mt-2 max-h-56 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E5D5BE] text-[#6B4A31]">
+                  <thead className="border-b border-line text-muted">
                     <tr>
                       <th className="py-1.5 pr-2">{periodColumnLabel}</th>
                       <th className="py-1.5 px-1.5 text-right">Trx</th>
@@ -168,26 +168,26 @@ function SalesBarChartCard({
                       <th className="py-1.5 pl-1.5 text-right">Laba kotor</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFE3D0]">
+                  <tbody className="divide-y divide-line">
                     {nonZeroOrTrx.map((item) => (
                       <tr key={item.key}>
-                        <td className="py-1.5 pr-2 font-medium text-[#3B2415]">
+                        <td className="py-1.5 pr-2 font-medium text-ink">
                           {item.label}
                         </td>
-                        <td className="py-1.5 px-1.5 text-right tabular-nums text-[#5C3D26]">
+                        <td className="py-1.5 px-1.5 text-right tabular-nums text-soft">
                           {item.transactionCount}
                         </td>
-                        <td className="py-1.5 px-1.5 text-right tabular-nums text-[#5C3D26]">
+                        <td className="py-1.5 px-1.5 text-right tabular-nums text-soft">
                           {formatKgValue(item.totalQtyKg)}
                         </td>
-                        <td className="py-1.5 px-1.5 text-right tabular-nums font-medium text-[#3B2415]">
+                        <td className="py-1.5 px-1.5 text-right tabular-nums font-medium text-ink">
                           {formatRupiah(item.revenue)}
                         </td>
                         <td
                           className={`py-1.5 pl-1.5 text-right tabular-nums font-semibold ${
                             new Decimal(item.grossProfit).isNegative()
-                              ? "text-[#9E2A2B]"
-                              : "text-[#285A24]"
+                              ? "text-danger"
+                              : "text-success"
                           }`}
                         >
                           {formatRupiah(item.grossProfit)}
