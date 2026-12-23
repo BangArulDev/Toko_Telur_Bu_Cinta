@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
+    "demo:reset": "tsx scripts/demo-reset.ts",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {

@@ -3,25 +3,16 @@ import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import { getSeedEnv, getServerEnv } from "../src/lib/env";
+import { INITIAL_STOCK_KG, SEED_PRODUCTS } from "../src/lib/seed-data";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config();
 
 const BCRYPT_COST = 12;
 
-const SEED_PRODUCTS = [
-  { name: "Telur Ayam 1/4 kg", category: "Telur Ayam", description: "Kemasan 0,25 kg" },
-  { name: "Telur Ayam 1/2 kg", category: "Telur Ayam", description: "Kemasan 0,5 kg" },
-  { name: "Telur Ayam 1 kg", category: "Telur Ayam", description: "Kemasan 1 kg" },
-  { name: "Telur Ayam 2 kg", category: "Telur Ayam", description: "Kemasan 2 kg" },
-  { name: "Telur Ayam 3 kg", category: "Telur Ayam", description: "Kemasan 3 kg" },
-  { name: "Telur Ayam 4 kg", category: "Telur Ayam", description: "Kemasan 4 kg" },
-  { name: "Telur Ayam 5 kg", category: "Telur Ayam", description: "Kemasan 5 kg" },
-] as const;
-
 const PRICE_PER_KG = new Prisma.Decimal("30000");
 const COST_PER_KG = new Prisma.Decimal("24000");
-const INITIAL_STOCK_KG = new Prisma.Decimal("10.00");
+const INITIAL_STOCK_KG_DECIMAL = new Prisma.Decimal(INITIAL_STOCK_KG);
 const PLACEHOLDER_PHOTO_URL = "/products/telur-placeholder.svg";
 
 async function main() {
@@ -106,15 +97,15 @@ async function main() {
           await tx.stocks.create({
             data: {
               product_id: product.id,
-              qty_kg: INITIAL_STOCK_KG,
+              qty_kg: INITIAL_STOCK_KG_DECIMAL,
             },
           });
           await tx.stock_movements.create({
             data: {
               product_id: product.id,
               type: "restock",
-              delta_kg: INITIAL_STOCK_KG,
-              qty_after_kg: INITIAL_STOCK_KG,
+              delta_kg: INITIAL_STOCK_KG_DECIMAL,
+              qty_after_kg: INITIAL_STOCK_KG_DECIMAL,
               ref_type: "initial_stock",
               actor_id: adminUser.id,
               reason: "Stok awal seed produk",
