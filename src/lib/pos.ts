@@ -10,6 +10,7 @@ import {
   type PosTotalsCalculation,
   type PosTransactionSummary,
 } from "./pos-calc";
+import { findSavedPosTransaction, rememberPosRequest } from "./pos-duplicate";
 
 export {
   calculatePosTotals,
@@ -87,6 +88,8 @@ export async function createPosTransaction(
     items: { productId: bigint; qtyKg: string }[];
     paidAmount: string;
     cashierUserId: string | null;
+    /** Sama untuk kiriman ulang, supaya satu penjualan tidak tersimpan dua kali. */
+    requestId?: string;
   },
   options?: {
     counterScope?: string;
@@ -109,6 +112,15 @@ export async function createPosTransaction(
           ORDER BY product_id ASC
           FOR UPDATE
         `;
+
+        if (params.requestId) {
+          const saved = await findSavedPosTransaction(
+            tx,
+            params.requestId,
+            params.cashierUserId,
+          );
+          if (saved) return { kind: "ok", summary: saved };
+        }
 
         const productRows = await tx.products.findMany({
           where: { id: { in: uniqueProductIds } },
@@ -231,6 +243,10 @@ export async function createPosTransaction(
             sold_at: true,
           },
         });
+
+        if (params.requestId) {
+          await rememberPosRequest(tx, params.requestId, trxNo);
+        }
 
         await tx.transaction_items.createMany({
           data: params.items.map((item, idx) => {

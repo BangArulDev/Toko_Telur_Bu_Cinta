@@ -78,6 +78,7 @@ export const posCartItemSchema = z.object({
 });
 
 export const createPosTransactionSchema = z.object({
+  requestId: z.uuid({ message: "Kode kiriman tidak valid." }).optional(),
   items: z
     .array(posCartItemSchema, { message: "Daftar barang transaksi wajib diisi." })
     .min(1, "Keranjang kasir belum memiliki barang.")

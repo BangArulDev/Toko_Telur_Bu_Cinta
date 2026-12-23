@@ -465,8 +465,8 @@ export function AdminProductsManager({
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-line bg-tint text-xs font-semibold text-muted">
+          <table className="block w-full text-left text-sm xl:table">
+            <thead className="hidden border-b border-line bg-tint text-xs font-semibold text-muted xl:table-header-group">
               <tr>
                 <th className="min-w-52 px-5 py-3">Produk</th>
                 <th className="px-4 py-3">Harga Jual / kg</th>
@@ -476,10 +476,10 @@ export function AdminProductsManager({
                 <th className="px-5 py-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="block divide-y divide-line xl:table-row-group">
               {products.map((product) => (
-                <tr key={product.id} className="hover:bg-tint">
-                  <td className="px-5 py-3.5">
+                <tr key={product.id} className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-5 py-4 hover:bg-tint xl:table-row">
+                  <td className="w-full xl:w-auto xl:px-5 xl:py-3.5">
                     <div className="flex items-center gap-3">
                       {product.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -519,7 +519,8 @@ export function AdminProductsManager({
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 font-medium text-ink">
+                  <td className="xl:px-4 xl:py-3.5 font-medium text-ink">
+                    <span className="mr-1 text-xs font-normal text-muted xl:hidden">Jual</span>
                     {quickPriceEdit?.productId === product.id ? (
                       <div className="space-y-1">
                         <input
@@ -546,7 +547,8 @@ export function AdminProductsManager({
                       formatRupiah(product.pricePerKg)
                     )}
                   </td>
-                  <td className="px-4 py-3.5 text-soft">
+                  <td className="xl:px-4 xl:py-3.5 text-soft">
+                    <span className="mr-1 text-xs font-normal text-muted xl:hidden">Pokok</span>
                     {quickPriceEdit?.productId === product.id ? (
                       <input
                         type="text"
@@ -566,9 +568,12 @@ export function AdminProductsManager({
                       formatRupiah(product.costPerKg)
                     )}
                   </td>
-                  <td className="px-4 py-3.5 font-medium text-ink">
+                  <td className="xl:px-4 xl:py-3.5 font-medium text-ink">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span>{formatKg(product.qtyKg)}</span>
+                      <span>
+                        <span className="mr-1 text-xs font-normal text-muted xl:hidden">Stok</span>
+                        {formatKg(product.qtyKg)}
+                      </span>
                       {isLowStock(product, globalThresholdKg) ? (
                         <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
                           Stok sedikit
@@ -576,7 +581,7 @@ export function AdminProductsManager({
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="xl:px-4 xl:py-3.5">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         product.isActive
@@ -587,8 +592,8 @@ export function AdminProductsManager({
                       {product.isActive ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex justify-end gap-2">
+                  <td className="w-full xl:w-auto xl:px-5 xl:py-3.5">
+                    <div className="flex flex-wrap gap-2 xl:justify-end">
                       {quickPriceEdit?.productId === product.id ? (
                         <>
                           <button
@@ -652,10 +657,10 @@ export function AdminProductsManager({
                 </tr>
               ))}
               {products.length === 0 ? (
-                <tr>
+                <tr className="block xl:table-row">
                   <td
                     colSpan={6}
-                    className="px-5 py-8 text-center text-sm text-muted"
+                    className="block xl:table-cell px-5 py-8 text-center text-sm text-muted"
                   >
                     Tidak ada produk yang cocok dengan pencarian atau filter.
                   </td>

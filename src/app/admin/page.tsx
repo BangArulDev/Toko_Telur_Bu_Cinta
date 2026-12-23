@@ -5,8 +5,9 @@ import { AdminForbidden } from "@/components/admin-forbidden";
 import { StaffPageHeader } from "@/components/staff-page-header";
 import { countNewOnlineOrders } from "@/lib/admin-orders";
 import { requirePageRole } from "@/lib/dal";
-import { formatKg } from "@/lib/format";
+import { formatKg, formatRupiah } from "@/lib/format";
 import { expireOverdueOrdersOnVisit } from "@/lib/order-expiry";
+import { getTodaySalesSummary } from "@/lib/reports";
 import { listAdminStocks } from "@/lib/stocks";
 
 const MAX_LOW_STOCK_SHOWN = 5;
@@ -19,9 +20,10 @@ async function AdminContent() {
   }
 
   await expireOverdueOrdersOnVisit();
-  const [newOrderCount, { items: lowStocks }] = await Promise.all([
+  const [newOrderCount, { items: lowStocks }, today] = await Promise.all([
     countNewOnlineOrders(),
     listAdminStocks({ lowOnly: true }),
+    getTodaySalesSummary(),
   ]);
   const shownLowStocks = [...lowStocks]
     .sort((a, b) => new Decimal(a.qtyKg).comparedTo(b.qtyKg))
@@ -35,6 +37,35 @@ async function AdminContent() {
         title="Dasbor"
         description="Kelola pesanan online, katalog produk, stok, dan pengaturan toko."
       />
+
+      <section className="rounded-xl border border-line bg-paper p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand">
+            Penjualan Hari Ini
+          </p>
+          <Link
+            href="/admin/laporan"
+            className="rounded-md border border-edge bg-white px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-sage"
+          >
+            Buka Laporan
+          </Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            ["Pendapatan", formatRupiah(today.revenue)],
+            ["Laba kotor", formatRupiah(today.grossProfit)],
+            ["Transaksi", String(today.transactionCount)],
+            ["Telur terjual", formatKg(today.totalQtyKg)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd className="mt-0.5 text-lg font-bold text-primary tabular-nums">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section className="rounded-xl border border-line bg-paper p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

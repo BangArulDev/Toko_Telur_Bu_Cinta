@@ -37,6 +37,7 @@ export async function POST(request: Request) {
       })),
       paidAmount: parsed.data.paidAmount,
       cashierUserId: user.id,
+      requestId: parsed.data.requestId,
     });
 
     if (result.kind === "not_found") {

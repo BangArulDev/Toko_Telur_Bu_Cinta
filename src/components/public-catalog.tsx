@@ -17,6 +17,11 @@ import { useOnlineCart } from "./use-online-cart";
 import { useVisiblePolling } from "./use-visible-polling";
 
 const STOCK_REFRESH_MS = 15000;
+const QUICK_ADD_KG = ["0.25", "0.5", "1", "2"];
+
+function shortKg(qtyKg: string): string {
+  return qtyKg.replace(".", ",");
+}
 
 export function PublicCatalog({
   initialProducts,
@@ -58,17 +63,15 @@ export function PublicCatalog({
     );
   }, [cartItems]);
 
-  const minLabel = formatKgValue(MIN_ONLINE_QTY_KG);
-
-  function handleAdd(product: PublicProductDto) {
-    const result = addProductToCartStorage(product, MIN_ONLINE_QTY_KG);
+  function handleAdd(product: PublicProductDto, qtyKg: string) {
+    const result = addProductToCartStorage(product, qtyKg);
     if (!result.ok) {
       setNotice({ kind: "error", text: result.message });
       return;
     }
     setNotice({
       kind: "ok",
-      text: `${product.name} (${minLabel} kg) ditambahkan ke keranjang.`,
+      text: `${product.name} (${shortKg(qtyKg)} kg) ditambahkan ke keranjang.`,
     });
   }
 
@@ -188,18 +191,33 @@ export function PublicCatalog({
                     </p>
                   ) : null}
 
-                  <button
-                    type="button"
-                    disabled={isOutOfStock}
-                    onClick={() => handleAdd(product)}
-                    className={`mt-3 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      isOutOfStock
-                        ? "cursor-not-allowed border border-line bg-tint text-faint"
-                        : "bg-primary text-paper hover:bg-primary-hover active:bg-primary-hover"
-                    }`}
-                  >
-                    {isOutOfStock ? "Habis" : `+ Tambah (${minLabel} kg)`}
-                  </button>
+                  {isOutOfStock ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="mt-3 w-full cursor-not-allowed rounded-md border border-line bg-tint px-4 py-2.5 text-sm font-semibold text-faint"
+                    >
+                      Habis
+                    </button>
+                  ) : (
+                    <div role="group" aria-label={`Tambah ${product.name} ke keranjang`}>
+                      <p className="mt-3 text-xs text-muted">Tambah ke keranjang (kg)</p>
+                      <div className="mt-1.5 grid grid-cols-4 gap-2">
+                        {QUICK_ADD_KG.map((qtyKg) => (
+                          <button
+                            key={qtyKg}
+                            type="button"
+                            aria-label={`Tambah ${shortKg(qtyKg)} kg ${product.name}`}
+                            disabled={stockDec.lessThan(new Decimal(inCartQty ?? 0).plus(qtyKg))}
+                            onClick={() => handleAdd(product, qtyKg)}
+                            className="rounded-md bg-primary px-1 py-2.5 text-sm font-semibold text-paper tabular-nums transition-colors hover:bg-primary-hover active:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            +{shortKg(qtyKg)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </article>
             );

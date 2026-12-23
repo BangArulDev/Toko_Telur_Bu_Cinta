@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { RELEASABLE_ORDER_INCLUDE, releaseOnlineOrder } from "./order-release";
 import {
+  ADMIN_ORDER_PAGE_SIZE,
   type AdminOrderAction,
   type AdminOrderStatusFilter,
 } from "./validation/admin-order";
@@ -182,7 +183,7 @@ export async function countRefundDueOrders(
 }
 
 export async function listAdminOnlineOrders(
-  filters?: { status?: AdminOrderStatusFilter; q?: string },
+  filters?: { status?: AdminOrderStatusFilter; q?: string; limit?: number },
   db: typeof prisma = prisma,
 ): Promise<AdminOrderDetailDto[]> {
   const statusFilter = filters?.status ?? "all";
@@ -207,10 +208,20 @@ export async function listAdminOnlineOrders(
     where,
     include: ORDER_DETAIL_INCLUDE,
     orderBy: [{ created_at: "desc" }, { id: "desc" }],
-    take: 200,
+    take: filters?.limit ?? ADMIN_ORDER_PAGE_SIZE,
   });
 
   return rows.map(toAdminOrderDetailDto);
+}
+
+/** Mengambil satu baris lebih untuk mengetahui apakah masih ada pesanan lain. */
+export async function listAdminOrderPage(filters: {
+  status?: AdminOrderStatusFilter;
+  q?: string;
+  limit: number;
+}): Promise<{ orders: AdminOrderDetailDto[]; hasMore: boolean }> {
+  const rows = await listAdminOnlineOrders({ ...filters, limit: filters.limit + 1 });
+  return { orders: rows.slice(0, filters.limit), hasMore: rows.length > filters.limit };
 }
 
 export async function getAdminOnlineOrderById(
@@ -268,7 +279,7 @@ export function resolveAdminOrderTransition(
         return {
           ok: false,
           message:
-            "Pesanan COD hanya dapat diproses dari status Menunggu Pembayaran.",
+            "Pesanan COD hanya dapat diproses dari status Menunggu Diproses.",
         };
       }
       return { ok: true, nextStatus: "processing" };
