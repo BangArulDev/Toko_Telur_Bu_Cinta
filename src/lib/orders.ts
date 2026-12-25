@@ -133,7 +133,8 @@ export type CreateOnlineOrderResult =
   | { kind: "inactive_product"; message: string }
   | { kind: "insufficient_stock"; message: string }
   | { kind: "price_changed"; message: string }
-  | { kind: "ok"; order: OnlineOrderReceiptDto };
+  /** `isNew` false jika kiriman ulang dari pesanan yang sudah tersimpan. */
+  | { kind: "ok"; order: OnlineOrderReceiptDto; isNew: boolean };
 
 class OnlineOrderAbortError extends Error {
   readonly result: Exclude<CreateOnlineOrderResult, { kind: "ok" }>;
@@ -207,7 +208,7 @@ export async function createOnlineOrder(
           { ...params, customerPhone: normalizedPhone },
           bankAccount,
         );
-        if (duplicate) return { kind: "ok", order: duplicate };
+        if (duplicate) return { kind: "ok", order: duplicate, isNew: false };
 
         const pendingCount = await tx.online_orders.count({
           where: {
@@ -453,6 +454,7 @@ export async function createOnlineOrder(
 
         return {
           kind: "ok",
+          isNew: true,
           order: {
             id: createdOrder.id.toString(),
             orderNo,

@@ -25,6 +25,7 @@ const BASE_SETTINGS = {
   lowStockThresholdKg: "5",
   payDeadlineHours: 24,
   openingHours: "",
+  orderNotificationPhone: "",
 };
 
 test("metode bayar aktif secara bawaan dan hanya mati jika diatur false", () => {
