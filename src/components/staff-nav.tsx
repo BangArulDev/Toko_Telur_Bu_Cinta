@@ -32,7 +32,7 @@ export function StaffNav({ role }: { role: StaffRole }) {
   return (
     <nav
       aria-label="Menu staf"
-      className={`grid gap-1 lg:flex lg:flex-col lg:gap-2 ${
+      className={`grid gap-1 lg:flex lg:flex-col lg:gap-1 ${
         role === "admin" ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2"
       }`}
     >
