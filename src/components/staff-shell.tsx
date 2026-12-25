@@ -14,9 +14,9 @@ async function StaffNavForSession() {
 export function StaffShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[235px_minmax(0,1fr)] print:block">
-      <aside className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-line bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-stretch lg:gap-8 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-8 print:hidden">
+      <aside className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-line bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-stretch lg:gap-5 lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-6 print:hidden">
         <Brand />
-        <div className="col-span-2 row-start-2 min-h-11">
+        <div className="col-span-2 row-start-2 min-h-11 lg:shrink-0">
           <Suspense fallback={null}>
             <StaffNavForSession />
           </Suspense>
