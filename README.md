@@ -30,7 +30,7 @@ Situs: https://toko-telur-bu-cinta.vercel.app
 - Mengganti kata sandi sendiri dan kasir, serta melihat catatan aktivitas.
 - Bisa membuka layar kasir dan melihat semua transaksi.
 
-Belum tersedia: pembayaran otomatis (payment gateway), notifikasi WhatsApp atau email, laba bersih, penambahan akun staf lewat aplikasi, dan mode offline.
+Belum tersedia: pembayaran otomatis (payment gateway), notifikasi email, laba bersih, penambahan akun staf lewat aplikasi, dan mode offline.
 
 ## Teknologi
 
@@ -56,6 +56,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Prisma 7, dan Pos
    | `DIRECT_URL` | Koneksi langsung untuk perintah Prisma |
    | `SESSION_SECRET` | Kunci sesi login, teks acak minimal 32 karakter |
    | `SESSION_TTL_MINUTES` | Batas tidak aktif sebelum harus login lagi, bawaan 60 menit |
+   | `FONNTE_TOKEN` | Opsional, token perangkat Fonnte untuk mengirim WhatsApp ke admin saat ada pesanan baru |
    | `SEED_ADMIN_PASSWORD` | Kata sandi awal akun `admin`, minimal 8 karakter |
    | `SEED_CASHIER_PASSWORD` | Kata sandi awal akun `kasir`, minimal 8 karakter |
 

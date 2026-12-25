@@ -30,12 +30,53 @@ export function AdminSettingsForm({
     initialSettings.lowStockThresholdKg.replace(".", ","),
   );
 
+  const [orderNotificationPhone, setOrderNotificationPhone] = useState(
+    initialSettings.orderNotificationPhone,
+  );
+  const [savedNotificationPhone, setSavedNotificationPhone] = useState(
+    initialSettings.orderNotificationPhone,
+  );
+  const [testing, setTesting] = useState(false);
+  const [testNotice, setTestNotice] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<{
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+
+  async function sendTestMessage() {
+    if (testing) return;
+    setTestNotice(null);
+    setTesting(true);
+    try {
+      const response = await fetch("/api/v1/admin/settings/test-notification", {
+        method: "POST",
+      });
+      const data = (await response.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      setTestNotice(
+        response.ok
+          ? { kind: "ok", text: "Pesan uji dikirim. Cek WhatsApp admin." }
+          : {
+              kind: "error",
+              text: data?.error?.message ?? "Pesan uji gagal dikirim.",
+            },
+      );
+    } catch {
+      setTestNotice({
+        kind: "error",
+        text: "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setTesting(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +102,7 @@ export function AdminSettingsForm({
           codEnabled,
           bankTransferEnabled,
           lowStockThresholdKg,
+          orderNotificationPhone,
         }),
       });
 
@@ -93,6 +135,9 @@ export function AdminSettingsForm({
       setLowStockThresholdKg(
         data.settings.lowStockThresholdKg.replace(".", ","),
       );
+      setOrderNotificationPhone(data.settings.orderNotificationPhone);
+      setSavedNotificationPhone(data.settings.orderNotificationPhone);
+      setTestNotice(null);
       setNotice({
         kind: "ok",
         text: "Pengaturan toko berhasil disimpan.",
@@ -370,6 +415,60 @@ export function AdminSettingsForm({
             </p>
           ) : null}
         </div>
+      </section>
+
+      <section className="space-y-3 border-t border-line pt-5">
+        <h2 className="text-lg font-serif font-medium text-primary">
+          Notifikasi Pesanan
+        </h2>
+        <p id="orderNotificationHelp" className="text-sm text-muted">
+          Setiap pesanan online baru dikabarkan ke nomor ini lewat WhatsApp.
+          Kosongkan untuk mematikan. Nomor ini tidak tampil ke pembeli.
+        </p>
+        <div className="max-w-xs">
+          <label
+            htmlFor="orderNotificationPhone"
+            className="block text-sm font-semibold text-primary"
+          >
+            Nomor WhatsApp Admin
+          </label>
+          <input
+            id="orderNotificationPhone"
+            type="tel"
+            placeholder="Contoh: 08123456789"
+            aria-describedby="orderNotificationHelp"
+            value={orderNotificationPhone}
+            onChange={(event) => setOrderNotificationPhone(event.target.value)}
+            className="mt-1.5 w-full rounded-md border border-edge bg-white px-3.5 py-2.5 text-sm text-ink focus:border-primary focus:outline-none"
+          />
+          {fieldErrors.orderNotificationPhone ? (
+            <p className="mt-1 text-xs text-danger">
+              {fieldErrors.orderNotificationPhone}
+            </p>
+          ) : null}
+        </div>
+        {savedNotificationPhone ? (
+          <button
+            type="button"
+            onClick={sendTestMessage}
+            disabled={
+              testing || orderNotificationPhone !== savedNotificationPhone
+            }
+            className="rounded-md border border-edge px-4 py-2.5 text-sm font-semibold text-primary disabled:opacity-60"
+          >
+            {testing ? "Mengirim..." : "Kirim Pesan Uji"}
+          </button>
+        ) : null}
+        {testNotice ? (
+          <p
+            role={testNotice.kind === "error" ? "alert" : "status"}
+            className={`text-sm ${
+              testNotice.kind === "error" ? "text-danger" : "text-success"
+            }`}
+          >
+            {testNotice.text}
+          </p>
+        ) : null}
       </section>
 
       <div className="flex justify-end border-t border-line pt-4">

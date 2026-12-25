@@ -2,6 +2,10 @@ import Decimal from "decimal.js";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { writeAudit } from "./audit";
+import {
+  ORDER_NOTIFICATION_KEY,
+  parseOrderNotificationNumber,
+} from "./order-notification";
 import { parseBankAccountSetting, parsePayDeadlineHours } from "./orders";
 import { parsePaymentMethodsSetting } from "./payment-methods";
 import { parseGlobalThresholdValue } from "./stocks";
@@ -19,6 +23,7 @@ export type AdminStoreSettingsDto = {
   codEnabled: boolean;
   bankTransferEnabled: boolean;
   lowStockThresholdKg: string;
+  orderNotificationPhone: string;
 };
 
 function readObject(value: unknown): Record<string, unknown> {
@@ -41,6 +46,7 @@ export async function getAdminStoreSettings(
           "payment_methods",
           "opening_hours",
           "pay_deadline_hours",
+          ORDER_NOTIFICATION_KEY,
         ],
       },
     },
@@ -71,6 +77,9 @@ export async function getAdminStoreSettings(
     codEnabled: methods.cod,
     bankTransferEnabled: methods.bankTransfer,
     lowStockThresholdKg: thresholdDec.toFixed(2),
+    orderNotificationPhone: parseOrderNotificationNumber(
+      byKey.get(ORDER_NOTIFICATION_KEY),
+    ),
   };
 }
 
@@ -128,6 +137,9 @@ export async function saveAdminStoreSettings(params: {
         payment_methods: nextPaymentMethods,
         opening_hours: { text: params.input.openingHours },
         pay_deadline_hours: { hours: params.input.payDeadlineHours },
+        [ORDER_NOTIFICATION_KEY]: {
+          whatsapp: params.input.orderNotificationPhone,
+        },
       };
       for (const [key, value] of Object.entries(nextValues)) {
         await tx.store_settings.upsert({

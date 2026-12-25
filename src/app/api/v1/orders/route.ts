@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { enforceSameOrigin } from "@/lib/dal";
+import { getFonnteToken } from "@/lib/env";
+import { notifyAdminNewOrder } from "@/lib/order-notification";
 import { createOnlineOrder } from "@/lib/orders";
 import { type OnlineOrderReceiptDto } from "@/lib/online-cart";
 import { createOrderSchema } from "@/lib/validation/order";
@@ -238,6 +240,11 @@ export async function POST(request: Request) {
       { error: { code: "INSUFFICIENT_STOCK", message: result.message } },
       { status: 409, headers: NO_STORE_HEADERS },
     );
+  }
+
+  // Dikirim setelah jawaban, jadi pembeli tidak menunggu WhatsApp
+  if (result.isNew && getFonnteToken()) {
+    after(() => notifyAdminNewOrder(result.order));
   }
 
   return NextResponse.json(

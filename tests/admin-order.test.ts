@@ -57,6 +57,7 @@ test("validasi admin pesanan/pengaturan, aturan urutan status, dan RBAC admin-on
     false,
   );
   const parsedSettings = adminSettingsSchema.safeParse({
+    orderNotificationPhone: "",
     storeName: "Toko Telur Bu Cinta",
     storeAddress: "Jl. Pasar Purwodadi",
     storePhone: "08123456789",
@@ -807,6 +808,7 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
             "payment_methods",
             "opening_hours",
             "pay_deadline_hours",
+            "order_notification",
           ],
         },
       },
@@ -831,6 +833,7 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
           codEnabled: false,
           bankTransferEnabled: true,
           lowStockThresholdKg: "7.50",
+          orderNotificationPhone: "6281234567890",
         },
         actorUserId: adminUser?.id ?? null,
       });
@@ -842,6 +845,7 @@ describe("integrasi DB Neon: alur status admin pesanan, pembatalan, laporan v_sa
       const reloaded = await getAdminStoreSettings();
       assert.equal(reloaded.storeAddress, "Jl. Purwodadi Uji");
       assert.equal(reloaded.bankAccountNo, "99887766");
+      assert.equal(reloaded.orderNotificationPhone, "6281234567890");
       assert.equal(reloaded.lowStockThresholdKg, "7.50");
       assert.equal(reloaded.openingHours, "Setiap hari 07.00-17.00");
       assert.equal(reloaded.payDeadlineHours, 12);

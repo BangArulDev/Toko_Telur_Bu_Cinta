@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseAndNormalizeIndonesianPhone } from "./order";
 import { parseKgDecimal } from "./product";
 
 export const ADMIN_ORDER_PAGE_SIZE = 50;
@@ -106,6 +107,12 @@ export const adminSettingsSchema = z
       .refine((val): val is string => val !== null, {
         message:
           "Ambang stok sedikit wajib diisi angka 0 atau lebih (contoh: 5 atau 2,5).",
+      }),
+    // Kosong berarti notifikasi dimatikan
+    orderNotificationPhone: optionalShortText(30, "Nomor WhatsApp")
+      .transform((val) => (val ? parseAndNormalizeIndonesianPhone(val) : ""))
+      .refine((val): val is string => val !== null, {
+        message: "Nomor WhatsApp tidak valid (contoh: 08123456789).",
       }),
   })
   .superRefine((data, ctx) => {

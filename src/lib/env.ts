@@ -28,6 +28,11 @@ export function getServerEnv(): ServerEnv {
   return cachedServerEnv;
 }
 
+/** Opsional: tanpa token, notifikasi WhatsApp tidak dikirim. */
+export function getFonnteToken(): string | null {
+  return process.env.FONNTE_TOKEN?.trim() || null;
+}
+
 export function getSeedEnv(): SeedEnv {
   const parsed = seedEnvSchema.safeParse(process.env);
   if (!parsed.success) {
